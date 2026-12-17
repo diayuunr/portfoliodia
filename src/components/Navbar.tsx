@@ -1,0 +1,154 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Gamepad2, Menu, X, type LucideIcon } from "lucide-react";
+import { profile } from "@/data/portfolio";
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon?: LucideIcon;
+}
+
+export const NAV_ITEMS: readonly NavItem[] = [
+  { label: "Home", href: "/" },
+  { label: "About", href: "/about" },
+  { label: "Projects", href: "/projects" },
+  { label: "Playground", href: "/playground", icon: Gamepad2 },
+  { label: "Contact", href: "/#contact" },
+];
+
+function isActive(pathname: string, href: string): boolean {
+  if (href.includes("#")) return false; // in-page anchors never mark a route active
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export default function Navbar() {
+  const pathname = usePathname() ?? "/";
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Close the mobile menu on navigation and on Escape.
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  return (
+    <header
+      className={`fixed inset-x-0 top-0 z-nav transition-[background-color,border-color,box-shadow] duration-300 ease-out-soft ${
+        scrolled || open ? "glass-warm border-b shadow-soft" : "border-b border-transparent bg-transparent"
+      }`}
+    >
+      <nav aria-label="Main" className="container-editorial flex h-nav items-center justify-between">
+        <Link
+          href="/"
+          className="group flex items-center gap-2.5 font-display text-lg tracking-tight text-foreground"
+          aria-label={`${profile.fullName}, home`}
+        >
+          <span
+            aria-hidden
+            className="h-2 w-2 rounded-full bg-lantern shadow-lantern animate-flicker transition-transform duration-300 group-hover:scale-125"
+          />
+          <span>{profile.handle}</span>
+        </Link>
+
+        {/* Desktop */}
+        <ul className="hidden items-center gap-1 md:flex">
+          {NAV_ITEMS.map((item) => {
+            const active = isActive(pathname, item.href);
+            const Icon = item.icon;
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative isolate flex items-center gap-1.5 rounded-full px-4 py-2 text-sm transition-colors duration-200 ${
+                    active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      className="absolute inset-0 -z-10 rounded-full bg-surface-raised ring-1 ring-border"
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    />
+                  )}
+                  {Icon && <Icon aria-hidden size={15} strokeWidth={1.75} className="text-lantern/80" />}
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+
+        {/* Mobile toggle */}
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls="mobile-nav"
+          aria-label={open ? "Close menu" : "Open menu"}
+          className="-mr-2 rounded-full p-2 text-foreground transition-colors hover:bg-surface-raised md:hidden"
+        >
+          {open ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </nav>
+
+      {/* Mobile menu */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id="mobile-nav"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden border-t md:hidden"
+          >
+            <ul className="container-editorial flex flex-col py-4">
+              {NAV_ITEMS.map((item, i) => {
+                const active = isActive(pathname, item.href);
+                const Icon = item.icon;
+                return (
+                  <motion.li
+                    key={item.href}
+                    initial={{ opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.04 * i }}
+                  >
+                    <Link
+                      href={item.href}
+                      onClick={() => setOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex items-center justify-between border-b border-border/60 py-4 font-display text-2xl ${
+                        active ? "text-lantern" : "text-foreground"
+                      }`}
+                    >
+                      {item.label}
+                      {Icon && <Icon aria-hidden size={20} strokeWidth={1.5} className="text-lantern/70" />}
+                    </Link>
+                  </motion.li>
+                );
+              })}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+}

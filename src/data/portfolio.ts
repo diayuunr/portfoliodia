@@ -1,0 +1,474 @@
+/**
+ * Single source of truth for all portfolio content.
+ *
+ * Extracted verbatim from the original Vite site (diayuunr/diayu-s-digital-canvas).
+ * Images live in /public/images/projects and are referenced by public URL so they
+ * can be used both by <Image /> and as Three.js textures.
+ */
+
+/* -------------------------------------------------------------------------- */
+/*                                   Types                                    */
+/* -------------------------------------------------------------------------- */
+
+export type SocialPlatform = "github" | "linkedin" | "email" | "phone" | "location";
+
+export interface SocialLink {
+  platform: SocialPlatform;
+  label: string;
+  href: string;
+  /** Whether the link should open in a new tab. */
+  external: boolean;
+}
+
+export interface Profile {
+  fullName: string;
+  shortName: string;
+  handle: string;
+  /** Wordmark used in the original navbar. */
+  logoText: string;
+  role: string;
+  location: string;
+  university: string;
+  /** Short hero paragraph. */
+  tagline: string;
+  /** Long-form "about me" paragraphs. */
+  bio: readonly string[];
+  quote: string;
+  values: readonly string[];
+  favicon: string;
+  seoDescription: string;
+  /**
+   * Optional rigged avatar for the hero, e.g. "/models/diayu.glb" (file in /public/models).
+   * When unset, or if the file fails to load, a built-in primitive avatar is rendered.
+   */
+  avatarModel?: string;
+}
+
+export interface Highlight {
+  /** Matches a lucide-react icon name so the UI can map it. */
+  icon: "Code2" | "Heart" | "Users";
+  title: string;
+  description: string;
+}
+
+export interface SkillCategory {
+  id: "programming" | "frameworks" | "tools" | "spoken";
+  title: string;
+  skills: readonly string[];
+}
+
+export interface Role {
+  title: string;
+  period: string;
+  description: string;
+}
+
+export interface Experience {
+  organization: string;
+  period?: string;
+  roles: readonly Role[];
+}
+
+export interface ProjectImage {
+  src: string;
+  alt: string;
+}
+
+export interface Project {
+  slug: string;
+  title: string;
+  role: string;
+  duration: string;
+  description: string;
+  tech: readonly string[];
+  liveUrl?: string;
+  codeUrl?: string;
+  /** Status badge, e.g. "Ongoing". */
+  status?: string;
+  image: ProjectImage;
+  /** Additional screenshots preserved from the original assets folder. */
+  gallery?: readonly ProjectImage[];
+  featured: boolean;
+}
+
+export interface Achievement {
+  title: string;
+  organization?: string;
+  description?: string;
+  highlights?: readonly string[];
+  kind: "award" | "competition";
+}
+
+export interface VolunteerItem {
+  title: string;
+  location: string;
+  date: string;
+  description: string;
+}
+
+export interface ContactInfo {
+  heading: string;
+  intro: string;
+  email: string;
+  /** Kept from the original source, where it was hidden from the UI. */
+  phone: { display: string; href: string; visible: false };
+  location: string;
+}
+
+export interface Extras {
+  spotifyPlaylistEmbed: string;
+  footerCredit: string;
+  copyright: string;
+}
+
+export interface Portfolio {
+  profile: Profile;
+  highlights: readonly Highlight[];
+  socials: readonly SocialLink[];
+  skills: readonly SkillCategory[];
+  experience: readonly Experience[];
+  projects: readonly Project[];
+  achievements: readonly Achievement[];
+  volunteer: readonly VolunteerItem[];
+  contact: ContactInfo;
+  extras: Extras;
+  /** Original assets not referenced by any section, kept so nothing is lost. */
+  unusedAssets: readonly string[];
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                   Content                                  */
+/* -------------------------------------------------------------------------- */
+
+const IMG = "/images/projects";
+
+export const profile: Profile = {
+  fullName: "Diayu Nur Aini",
+  shortName: "Diayu",
+  handle: "diayuunr",
+  logoText: "<inidiayu />",
+  role: "Front-End Developer | Computer Science Student",
+  location: "Yogyakarta, Indonesia",
+  university: "Universitas Gadjah Mada",
+  tagline:
+    "I am a Sophomore Undergraduate Computer Science student at Universitas Gadjah Mada with a strong passion for web development and community impact. I enjoy building websites and mobile applications while continuously improving my technical and leadership skills.",
+  bio: [
+    "I am currently pursuing a Bachelor's degree in Computer Science at Universitas Gadjah Mada. I have a strong interest in front-end development, modern web technologies, and building impactful digital products.",
+    "Through various technical organizations and projects, I have gained experience in building web applications, collaborating in development teams, and leading learning initiatives for fellow developers.",
+    "Beyond technical skills, I value empathy, fairness, teamwork, and gratitude in the way I work and interact with others.",
+  ],
+  quote: "Enjoy every step you take and never let opportunities pass you by.",
+  values: ["Empathy", "Fairness", "Teamwork", "Gratitude"],
+  favicon: "/gajah.png",
+  avatarModel: undefined,
+  seoDescription:
+    "Portfolio of Diayu Nur Aini, Computer Science student and Front-End Developer at Universitas Gadjah Mada.",
+};
+
+export const highlights: readonly Highlight[] = [
+  {
+    icon: "Code2",
+    title: "Developer",
+    description: "Building modern, scalable web applications with cutting-edge technologies.",
+  },
+  {
+    icon: "Heart",
+    title: "Volunteer",
+    description: "Contributing to communities through education and environmental initiatives.",
+  },
+];
+
+export const socials: readonly SocialLink[] = [
+  {
+    platform: "linkedin",
+    label: "linkedin.com/in/diayunuraini",
+    href: "https://linkedin.com/in/diayunuraini",
+    external: true,
+  },
+  {
+    platform: "github",
+    label: "github.com/diayuunr",
+    href: "https://github.com/diayuunr",
+    external: true,
+  },
+  {
+    platform: "email",
+    label: "diayunuraini9@gmail.com",
+    href: "mailto:diayunuraini9@gmail.com",
+    external: false,
+  },
+];
+
+export const skills: readonly SkillCategory[] = [
+  {
+    id: "programming",
+    title: "Programming Languages",
+    skills: ["HTML5", "CSS3", "JavaScript", "TypeScript", "C++"],
+  },
+  {
+    id: "frameworks",
+    title: "Frameworks & Libraries",
+    skills: ["React.js", "Next.js"],
+  },
+  {
+    id: "tools",
+    title: "Tools",
+    skills: ["Git", "Figma", "Canva", "Google Workspace", "Microsoft Office"],
+  },
+  {
+    id: "spoken",
+    title: "Languages",
+    skills: ["Indonesian (Native)", "English (Professional)", "German (Basic)"],
+  },
+];
+
+export const experience: readonly Experience[] = [
+  {
+    organization: "OmahTI – Organisasi Mahasiswa Ahli Teknologi Informasi",
+    period: "2024 – Present",
+    roles: [
+      {
+        title: "Senior Staff – Front End Division",
+        period: "Dec 2025 – Present",
+        description:
+          "Worked on several website development projects with real clients. Collaborated with a team to deliver website products that met client requirements.",
+      },
+      {
+        title: "Head of Skill Development Division",
+        period: "Dec 2025 – Present",
+        description:
+          "Coordinated the planning, execution, and evaluation of OmahTI Technical Division training programs, including tutor coordination, training management, documentation, and cross-division collaboration to enhance members’ technical competencies.",
+      },
+    ],
+  },
+  {
+    organization: "KOMATIK (Komunitas Mahasiswa TIK) UGM",
+    roles: [
+      {
+        title: "Head of Secretariat Division",
+        period: "Dec 2025 – Present",
+        description:
+          "Responsible for managing organizational administration, documentation systems, and ensuring effective information management within the organization.",
+      },
+    ],
+  },
+  {
+    organization: "KMFM (Keluarga Muslim Fakultas MIPA)",
+    roles: [
+      {
+        title: "Media & Information Division",
+        period: "Sep 2025 – Present",
+        description:
+          "Contributed to digital media development and communication initiatives within the organization, focusing on managing design instagram feeds with Figma and manage the documentation of the organization's activity.",
+      },
+    ],
+  },
+  {
+    organization: "Tanoto Scholars Association UGM",
+    roles: [
+      {
+        title: "Project Division",
+        period: "Feb 2025 – Dec 2025",
+        description:
+          "Served as the Person in Charge (PIC) for the Road to GAG Community Service activity themed “Little Leaders Project: Healthy, Clever, and Empowered,” in collaboration with children from the Nyala Litera Community at Parangkusumo Beach.",
+      },
+    ],
+  },
+];
+
+export const projects: readonly Project[] = [
+  {
+    slug: "bimbelbeta",
+    title: "BimbelBeta",
+    role: "Front-End Developer",
+    duration: "Nov 2026 – Dec 2026",
+    description:
+      "Developing the frontend of a tryout platform that helps Indonesian students prepare for TKA and UTBK. The platform offers timed tryouts with scoring, premium learning content, and an admin console for question writers.",
+    tech: ["TanStack Start", "React", "TypeScript", "Tailwind CSS"],
+    codeUrl: "https://github.com/bimbelbeta/core",
+    status: "Ongoing",
+    image: { src: `${IMG}/bimbelbeta.png`, alt: "BimbelBeta tryout platform" },
+    gallery: [{ src: `${IMG}/port-bimbelbeta.png`, alt: "BimbelBeta screenshot" }],
+    featured: true,
+  },
+  {
+    slug: "sosiomap",
+    title: "Sosiomap Mobile App",
+    role: "Front-End Developer",
+    duration: "Mar 2026 – May 2026",
+    description:
+      "Responsible for developing the entire mobile application UI, leading the team, and managing the deployment process. Sosiomap is a tax region profiling application with interactive maps for location-based data visualization and analysis.",
+    tech: ["React Native", "Expo", "NativeWind"],
+    liveUrl: "https://drive.google.com/file/d/1-ILo9H1ds_PR4QvO0XbPJvXyHrnRi6Cx/view?usp=drive_link",
+    codeUrl: "https://github.com/diayuunr/sosiomap-mobapp",
+    image: { src: `${IMG}/port-sosiomap.png`, alt: "Sosiomap mobile app" },
+    featured: true,
+  },
+  {
+    slug: "studentsxceos-revamp",
+    title: "StudentsxCEOs Web Revamp",
+    role: "Front-End Developer",
+    duration: "Feb 2026 – Mar 2026",
+    description:
+      "Rolled as a Technical lead who handled the frontend development for the website revamp. Worked collaboratively with a team of students to enhance the user experience and modernize the design.",
+    tech: ["Next.js", "TypeScript", "Tailwind CSS"],
+    liveUrl: "https://studentsxceos-revamp.vercel.app/",
+    codeUrl: "https://github.com/diayuunr/studentsxceos-revamp",
+    image: { src: `${IMG}/port-sxc1.png`, alt: "StudentsxCEOs website revamp" },
+    gallery: [{ src: `${IMG}/port-sxc.png`, alt: "StudentsxCEOs website screenshot" }],
+    featured: true,
+  },
+  {
+    slug: "quranic-personality-test",
+    title: "Quranic Personality Test",
+    role: "Front-End Developer",
+    duration: "Dec 2025 – Feb 2026",
+    description:
+      "Developed the landing page and authentication pages (login and register) for an online personality assessment platform. Focused on building a responsive and user-friendly interface.",
+    tech: ["Next.js", "TypeScript", "Tailwind CSS"],
+    liveUrl: "https://quranic-personality-test.vercel.app",
+    codeUrl: "https://github.com/Arnold-XV/project-htq",
+    image: { src: `${IMG}/port-htq.png`, alt: "Quranic Personality Test landing page" },
+    featured: true,
+  },
+  {
+    slug: "omahti-academy",
+    title: "OmahTI Academy",
+    role: "Front-End Developer",
+    duration: "June 2025 – Aug 2025",
+    description:
+      "Contributed to the development of authentication features including login, registration, and forgot password functionality for an online technical bootcamp platform. The platform supported over 100 active users during the bootcamp.",
+    tech: ["Next.js", "TypeScript", "Tailwind CSS"],
+    liveUrl: "https://academy.omahti.web.id/",
+    codeUrl: "https://github.com/muddglobb/oti_academy2025_dev",
+    image: { src: `${IMG}/port-odemy.jpg`, alt: "OmahTI Academy bootcamp platform" },
+    featured: true,
+  },
+  {
+    slug: "satunama",
+    title: "Satunama.id Web",
+    role: "Front-End Developer",
+    duration: "2024",
+    description:
+      "This is my first ever website built with vanilla HTML CSS Javascript, helping my sister to make the website for their business. The website helped increase their online presence and attract more customers.",
+    tech: ["HTML", "CSS", "JavaScript"],
+    liveUrl: "https://diayuunr.github.io/satunama.id/",
+    codeUrl: "https://github.com/diayuunr/satunama.id",
+    image: { src: `${IMG}/port-satunama.png`, alt: "Satunama.id business website" },
+    featured: false,
+  },
+];
+
+export const achievements: readonly Achievement[] = [
+  {
+    title: "TELADAN 2025 Scholarship Awardee",
+    organization: "Tanoto Foundation",
+    description:
+      "Selected as a scholar of the prestigious TELADAN leadership scholarship program aimed at developing future leaders.",
+    highlights: [
+      "The Warrior Award – Top 10 out of 204 scholars for 3 consecutive Chapters (The Weapon, The Self, and The Discovery)",
+    ],
+    kind: "award",
+  },
+  {
+    title: "Winner – Infographic Journalism Competition (INCOM) 2025",
+    organization: "Universitas Bengkulu",
+    kind: "competition",
+  },
+  {
+    title: "Winner – Trunodjoyo Creative Competition",
+    organization: "Universitas Trunodjoyo Madura",
+    kind: "competition",
+  },
+  {
+    title: "Runner Up – AGRIFUTURE 2026 Infographic Competition",
+    organization: "Universitas Sumatera Utara",
+    kind: "competition",
+  },
+  {
+    title: "2nd Runner Up - DEMAND 7.0 Infographic Competition 2026",
+    organization: "Universitas Jambi",
+    kind: "competition",
+  },
+  {
+    title: "2nd Runner Up – Infographic Competition GRAVITASI 2025",
+    organization: "Universitas Sumatera Utara",
+    kind: "competition",
+  },
+  {
+    title: "3rd Runner Up – ANAVA #20 Infographic Competition 2026",
+    organization: "Universitas Gadjah Mada",
+    kind: "competition",
+  },
+  {
+    title: "Best Volunteer – Manapak Bumi Banua 2025",
+    description:
+      "Awarded for outstanding contribution during national volunteer service that was held in South Kalimantan.",
+    kind: "award",
+  },
+];
+
+export const volunteer: readonly VolunteerItem[] = [
+  {
+    title: "Manapak Bumi Banua – Borneo Mengabdi",
+    location: "South Kalimantan",
+    date: "Jan 2025",
+    description:
+      "Selected as a Fully Funded on National Volunteer Program. Conducted environmental and educational programs in Loksado Village, South Kalimantan, including recycling education and environmental awareness activities. Awarded Best Volunteer for outstanding contribution during the program.",
+  },
+  {
+    title: "Ekspedisi Penjuru Negeri 2 - Lingkar Cakrawala",
+    location: "Gili Ketapang",
+    date: "Feb 2024",
+    description:
+      "Selected as a Fully Funded on National Volunteer Program. Participated in a national community service program focusing on literacy education and environmental awareness in Gili Ketapang Island.",
+  },
+  {
+    title: "Aksi Relawan Quick 2 – Silaq",
+    location: "Lombok",
+    date: "Jan 2024",
+    description:
+      "Selected as a Fully Funded on National Volunteer Program. Implemented community empowerment initiatives including literacy education and local product branding.",
+  },
+  {
+    title: "Insani Mengabdi 2 – Berdaya Insani",
+    location: "Lembang",
+    date: "Aug 2023",
+    description:
+      "Selected as a Fully Funded on National Volunteer Program. Implemented community empowerment initiatives including literacy education and environmental awareness programs.",
+  },
+];
+
+export const contact: ContactInfo = {
+  heading: "Get in Touch",
+  intro:
+    "I'm always open to collaborations, learning opportunities, and exciting development projects. Feel free to reach out!",
+  email: "diayunuraini9@gmail.com",
+  phone: { display: "+62 815 6848 8262", href: "tel:+6281568488262", visible: false },
+  location: "Yogyakarta, Indonesia",
+};
+
+export const extras: Extras = {
+  spotifyPlaylistEmbed:
+    "https://open.spotify.com/embed/playlist/2ugHZxDlTuMiCVh01wzc1A?utm_source=generator&si=4366df5860614b98",
+  footerCredit: "Built with love by diayuunr",
+  copyright: "© 2026 All rights reserved.",
+};
+
+export const unusedAssets: readonly string[] = [`${IMG}/inspektor.png`, "/placeholder.svg"];
+
+export const portfolio: Portfolio = {
+  profile,
+  highlights,
+  socials,
+  skills,
+  experience,
+  projects,
+  achievements,
+  volunteer,
+  contact,
+  extras,
+  unusedAssets,
+};
+
+export default portfolio;
