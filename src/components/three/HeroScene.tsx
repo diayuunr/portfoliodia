@@ -81,12 +81,12 @@ function Rug() {
   return (
     <group position={[0, FLOOR_Y - 0.01, 0]}>
       <mesh>
-        <cylinderGeometry args={[1.65, 1.65, 0.02, 64]} />
-        <meshToonMaterial color="#6b4a37" />
+        <cylinderGeometry args={[1.65, 1.65, 0.024, 64]} />
+        <meshStandardMaterial color="#6b4a37" roughness={0.92} metalness={0} />
       </mesh>
-      <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, 0.013, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[1.3, 1.36, 64]} />
-        <meshToonMaterial color="#d9a066" />
+        <meshStandardMaterial color="#d9a066" roughness={0.88} metalness={0} />
       </mesh>
     </group>
   );
