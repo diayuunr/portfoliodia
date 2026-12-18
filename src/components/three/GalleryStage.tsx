@@ -273,6 +273,7 @@ export default function GalleryStage({
         style={{ touchAction: "none" }}
       >
         <SceneCanvas
+          onUnavailable={onWebglError}
           shadows={false}
           dpr={isMobile ? [1, 1.5] : [1, 1.75]}
           camera={{ position: [0, 0.24, 4.5], fov: 50 }}

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import Navbar from "@/components/Navbar";
+import ContactFooter from "@/components/ContactFooter";
 import { profile } from "@/data/portfolio";
 import "./globals.css";
 
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </a>
         <Navbar />
         <main id="main">{children}</main>
+        <ContactFooter />
       </body>
     </html>
   );

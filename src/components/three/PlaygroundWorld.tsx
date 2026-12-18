@@ -223,7 +223,9 @@ export default function PlaygroundWorld({
         <Lantern key={i} position={[x, 0.3, z]} />
       ))}
       <Clouds reducedMotion={reducedMotion} />
-      <Sparkles count={50} scale={[26, 6, 26]} position={[0, 3, 0]} size={3} speed={0.3} color="#ffd48a" opacity={0.8} />
+      {!reducedMotion && (
+        <Sparkles count={50} scale={[26, 6, 26]} position={[0, 3, 0]} size={3} speed={0.3} color="#ffd48a" opacity={0.8} />
+      )}
 
       {LANDMARKS.map((l) => (
         <LandmarkPedestal key={l.id} landmark={l} found={discovered.has(l.id)} reducedMotion={reducedMotion} />
@@ -455,18 +457,18 @@ function LandmarkPedestal({
       <pointLight position={[0, 2.2, 0]} color={landmark.color} intensity={found ? 6 : 3} distance={6} decay={2} />
 
       <group ref={icon} position={[0, 1.75, 0]} rotation={[0, facing, 0]}>
-        <LandmarkIcon id={landmark.id} color={landmark.color} />
+        <LandmarkIcon id={landmark.id} color={landmark.color} reducedMotion={reducedMotion} />
       </group>
     </group>
   );
 }
 
-function LandmarkIcon({ id, color }: { id: LandmarkId; color: string }) {
+function LandmarkIcon({ id, color, reducedMotion }: { id: LandmarkId; color: string; reducedMotion: boolean }) {
   switch (id) {
     case "projects":
       return <EaselIcon />;
     case "tech":
-      return <TechIcon />;
+      return <TechIcon reducedMotion={reducedMotion} />;
     case "design":
       return <PaletteIcon />;
     case "awards":
@@ -498,10 +500,10 @@ function EaselIcon() {
   );
 }
 
-function TechIcon() {
+function TechIcon({ reducedMotion }: { reducedMotion: boolean }) {
   const spin = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
-    if (spin.current) spin.current.rotation.y += dt * 1.2;
+    if (spin.current && !reducedMotion) spin.current.rotation.y += dt * 1.2;
   });
   const colors = ["#6fb7d8", "#f2a65a", "#8ccf8a", "#e47a8c"];
   return (
