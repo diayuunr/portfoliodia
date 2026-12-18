@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Box, LayoutGrid, MoveHorizontal } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Box, DoorOpen, LayoutGrid, MoveHorizontal } from "lucide-react";
 import { useCallback, useState } from "react";
 import { GalleryCanvas } from "@/components/three";
 import type { Project } from "@/data/portfolio";
@@ -22,6 +22,7 @@ export default function ProjectGallery() {
 
   const [filter, setFilter] = useState<Filter>("All");
   const [mode, setMode] = useState<ViewMode>("3d");
+  const [entered, setEntered] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [jumpToken, setJumpToken] = useState(0);
   const [open, setOpen] = useState<Project | null>(null);
@@ -54,6 +55,7 @@ export default function ProjectGallery() {
   };
 
   const closeDrawer = useCallback(() => setOpen(null), []);
+  const handleEnter = useCallback(() => setEntered(true), []);
   const handleWebglFallback = useCallback(() => setMode("wall"), []);
 
   const numberLabel = String(safeIndex + 1).padStart(2, "0");
@@ -83,7 +85,9 @@ export default function ProjectGallery() {
               projects={items}
               activeIndex={safeIndex}
               jumpToken={jumpToken}
+              entered={entered}
               paused={Boolean(open)}
+              onEnter={handleEnter}
               onActiveChange={setActiveIndex}
               onSelectProject={setOpen}
               onWebglError={handleWebglFallback}
@@ -92,9 +96,9 @@ export default function ProjectGallery() {
 
           {/* ---------------- Top floating editorial bar ---------------- */}
           <header className="container-editorial pointer-events-none relative z-10 flex flex-col gap-4 pt-5 sm:pt-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="pointer-events-auto">
+            <div className="glass-warm pointer-events-auto inline-flex flex-col rounded-2xl border border-border/70 px-4 py-2.5 shadow-soft">
               <p className="eyebrow">Selected works · {items.length} on view</p>
-              <h1 id="gallery-title" className="mt-1.5 font-display text-display-sm text-foreground">
+              <h1 id="gallery-title" className="mt-0.5 font-display text-2xl text-foreground sm:text-3xl">
                 The <span className="text-lantern-gradient italic">gallery</span>
               </h1>
             </div>
@@ -154,95 +158,120 @@ export default function ProjectGallery() {
           {/* Spacer lets pointer events pass freely to the 3D stage */}
           <div className="pointer-events-none flex-1" />
 
-          {/* ---------------- Bottom curatorial plaque & controls ---------------- */}
-          {activeProject && (
-            <footer className="container-editorial pointer-events-none relative z-10 pb-5 sm:pb-7">
-              <div className="glass-warm pointer-events-auto flex flex-col gap-4 rounded-2xl border border-border/70 px-5 py-4 shadow-lifted sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-                {/* Active exhibit plaque */}
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-mono text-xs text-lantern">
-                      No.{numberLabel} <span className="text-muted-foreground">/ {totalLabel}</span>
-                    </span>
-                    <span aria-hidden className="h-1 w-1 rounded-full bg-border" />
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
-                      {safeIndex % 2 === 0 ? "Left wall" : "Right wall"} · {activeProject.category} · {projectYear(activeProject)}
-                    </span>
-                    {activeProject.status && (
-                      <span className="rounded-full bg-lantern/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-lantern">
-                        {activeProject.status}
-                      </span>
-                    )}
-                  </div>
-
-                  <h2 className="mt-1 truncate font-display text-xl text-foreground sm:text-2xl">
-                    {activeProject.title}
-                  </h2>
-
-                  <p className="mt-1 hidden max-w-2xl truncate text-sm text-muted-foreground sm:block">
-                    {projectSummary(activeProject)}
-                  </p>
-                </div>
-
-                {/* Actions + scrubber + arrows */}
-                <div className="flex flex-wrap items-center justify-between gap-3 lg:shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setOpen(activeProject)}
-                    className="inline-flex items-center gap-2 rounded-full bg-lantern px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lantern transition-transform duration-200 hover:-translate-y-0.5 hover:bg-lantern-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    Inspect notes
-                    <ArrowUpRight className="size-4" aria-hidden />
-                  </button>
-
-                  {/* Exhibit jump dots */}
-                  <div className="hidden items-center gap-1.5 sm:flex" role="tablist" aria-label="Jump to exhibit">
-                    {items.map((p, idx) => (
-                      <button
-                        key={p.slug}
-                        type="button"
-                        role="tab"
-                        aria-selected={idx === safeIndex}
-                        aria-label={`Jump to ${p.title}`}
-                        onClick={() => jumpTo(idx)}
-                        className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-ring ${
-                          idx === safeIndex
-                            ? "w-7 bg-lantern"
-                            : "w-2 bg-foreground/25 hover:bg-foreground/50"
-                        }`}
-                      />
-                    ))}
-                  </div>
-
-                  {/* Prev / Next arrows */}
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => step(-1)}
-                      disabled={safeIndex <= 0}
-                      aria-label="Previous piece"
-                      className="grid size-10 place-items-center rounded-full border border-border bg-surface/70 text-foreground transition-colors hover:border-lantern hover:text-lantern disabled:opacity-35 disabled:hover:border-border disabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      <ArrowLeft className="size-4" aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => step(1)}
-                      disabled={safeIndex >= items.length - 1}
-                      aria-label="Next piece"
-                      className="grid size-10 place-items-center rounded-full border border-border bg-surface/70 text-foreground transition-colors hover:border-lantern hover:text-lantern disabled:opacity-35 disabled:hover:border-border disabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                    >
-                      <ArrowRight className="size-4" aria-hidden />
-                    </button>
-                  </div>
-                </div>
+          {/* ---------------- Bottom entrance prompt OR active curatorial plaque ---------------- */}
+          {!entered ? (
+            <footer className="container-editorial pointer-events-none relative z-10 pb-6 sm:pb-8">
+              <div className="glass-warm pointer-events-auto mx-auto flex max-w-xl flex-col items-center gap-3 rounded-2xl border border-border/70 px-6 py-5 text-center shadow-lifted">
+                <p className="eyebrow">Grand Entrance · {items.length} Works Inside</p>
+                <h2 className="font-display text-2xl text-foreground sm:text-3xl">
+                  Welcome to the Exhibition Hall
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Open the double doors to step onto the red carpet and walk through the sunlit gallery.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleEnter}
+                  className="mt-1 inline-flex items-center gap-2.5 rounded-full bg-lantern px-7 py-3 text-sm font-semibold text-primary-foreground shadow-lantern transition-transform duration-200 hover:-translate-y-0.5 hover:bg-lantern-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <DoorOpen className="size-4" aria-hidden />
+                  Open Doors &amp; Enter
+                </button>
+                <p className="font-mono text-[11px] text-muted-foreground/85">
+                  Or click the double doors directly · Scroll forward · Press W
+                </p>
               </div>
-
-              <p className="mt-2.5 flex items-center justify-center gap-2 text-center font-mono text-[11px] text-muted-foreground/80">
-                <MoveHorizontal className="size-3.5 text-lantern" aria-hidden />
-                Scroll or W / S to walk straight · Drag or A / D to look left &amp; right · Click any frame for notes
-              </p>
             </footer>
+          ) : (
+            activeProject && (
+              <footer className="container-editorial pointer-events-none relative z-10 pb-5 sm:pb-7">
+                <div className="glass-warm pointer-events-auto flex flex-col gap-4 rounded-2xl border border-border/70 px-5 py-4 shadow-lifted sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+                  {/* Active exhibit plaque */}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="font-mono text-xs text-lantern">
+                        No.{numberLabel} <span className="text-muted-foreground">/ {totalLabel}</span>
+                      </span>
+                      <span aria-hidden className="h-1 w-1 rounded-full bg-border" />
+                      <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                        {safeIndex % 2 === 0 ? "Left wall" : "Right wall"} · {activeProject.category} · {projectYear(activeProject)}
+                      </span>
+                      {activeProject.status && (
+                        <span className="rounded-full bg-lantern/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-lantern">
+                          {activeProject.status}
+                        </span>
+                      )}
+                    </div>
+
+                    <h2 className="mt-1 truncate font-display text-xl text-foreground sm:text-2xl">
+                      {activeProject.title}
+                    </h2>
+
+                    <p className="mt-1 hidden max-w-2xl truncate text-sm text-muted-foreground sm:block">
+                      {projectSummary(activeProject)}
+                    </p>
+                  </div>
+
+                  {/* Actions + scrubber + arrows */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 lg:shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setOpen(activeProject)}
+                      className="inline-flex items-center gap-2 rounded-full bg-lantern px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lantern transition-transform duration-200 hover:-translate-y-0.5 hover:bg-lantern-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      Inspect notes
+                      <ArrowUpRight className="size-4" aria-hidden />
+                    </button>
+
+                    {/* Exhibit jump dots */}
+                    <div className="hidden items-center gap-1.5 sm:flex" role="tablist" aria-label="Jump to exhibit">
+                      {items.map((p, idx) => (
+                        <button
+                          key={p.slug}
+                          type="button"
+                          role="tab"
+                          aria-selected={idx === safeIndex}
+                          aria-label={`Jump to ${p.title}`}
+                          onClick={() => jumpTo(idx)}
+                          className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-ring ${
+                            idx === safeIndex
+                              ? "w-7 bg-lantern"
+                              : "w-2 bg-foreground/25 hover:bg-foreground/50"
+                          }`}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Prev / Next arrows */}
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => step(-1)}
+                        disabled={safeIndex <= 0}
+                        aria-label="Previous piece"
+                        className="grid size-10 place-items-center rounded-full border border-border bg-surface/70 text-foreground transition-colors hover:border-lantern hover:text-lantern disabled:opacity-35 disabled:hover:border-border disabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        <ArrowLeft className="size-4" aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => step(1)}
+                        disabled={safeIndex >= items.length - 1}
+                        aria-label="Next piece"
+                        className="grid size-10 place-items-center rounded-full border border-border bg-surface/70 text-foreground transition-colors hover:border-lantern hover:text-lantern disabled:opacity-35 disabled:hover:border-border disabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        <ArrowRight className="size-4" aria-hidden />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <p className="glass-warm mx-auto mt-2.5 inline-flex items-center justify-center gap-2 rounded-full border border-border/60 px-4 py-1 text-center font-mono text-[11px] text-foreground/85">
+                  <MoveHorizontal className="size-3.5 text-lantern" aria-hidden />
+                  Scroll or W / S to walk straight · Drag or A / D to look left &amp; right · Click any frame for notes
+                </p>
+              </footer>
+            )
           )}
         </section>
       ) : (

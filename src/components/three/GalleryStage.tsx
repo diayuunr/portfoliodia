@@ -11,9 +11,12 @@ export interface GalleryStageProps {
   activeIndex: number;
   /** Monotonic counter bumped whenever external UI (arrows, dots, filters) commands a jump. */
   jumpToken: number;
+  /** False while outside the grand double doors; true once opened to enter the corridor. */
+  entered: boolean;
   /** Pauses keyboard walking/looking while the project detail drawer is open. */
   paused?: boolean;
   className?: string;
+  onEnter: () => void;
   onActiveChange: (index: number) => void;
   onSelectProject: (project: Project) => void;
   /** Called if WebGL initialization fails so the page can switch to the accessible 2D wall. */
@@ -33,8 +36,10 @@ export default function GalleryStage({
   projects,
   activeIndex,
   jumpToken,
+  entered,
   paused = false,
   className,
+  onEnter,
   onActiveChange,
   onSelectProject,
   onWebglError,
@@ -78,13 +83,17 @@ export default function GalleryStage({
     if (s.target > maxIdx) s.target = maxIdx;
   }, [projects.length]);
 
-  // Wheel / trackpad scrolling walks straight forward & backward down the corridor
+  // Wheel / trackpad scrolling: opens the grand doors if outside, otherwise walks straight down the hall
   useEffect(() => {
     const el = wrapperRef.current;
     if (!el) return;
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (!entered) {
+        if (e.deltaY > 12) onEnter();
+        return;
+      }
       const step = e.deltaY * 0.0022;
       const s = scrollRef.current;
       s.target = Math.max(0, Math.min(projects.length - 1, s.target + step));
@@ -93,7 +102,7 @@ export default function GalleryStage({
 
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [projects.length]);
+  }, [entered, onEnter, projects.length]);
 
   // Smooth continuous keyboard walking (W/S/↑/↓) & head-turning (A/D/←/→)
   useEffect(() => {
@@ -108,8 +117,19 @@ export default function GalleryStage({
         case "w":
         case "W":
         case "ArrowUp":
+          if (pressed && !entered) {
+            onEnter();
+            return true;
+          }
           keys.forward = pressed;
           return true;
+        case "Enter":
+        case " ":
+          if (pressed && !entered) {
+            onEnter();
+            return true;
+          }
+          return false;
         case "s":
         case "S":
         case "ArrowDown":
@@ -149,7 +169,7 @@ export default function GalleryStage({
       window.removeEventListener("blur", onBlur);
       onBlur();
     };
-  }, [paused]);
+  }, [entered, onEnter, paused]);
 
   // Pointer drag (desktop mouse + mobile touch) turns your head freely left/right & up/down
   const dragOrigin = useRef<{
@@ -235,15 +255,17 @@ export default function GalleryStage({
         <SceneCanvas
           shadows={false}
           dpr={isMobile ? [1, 1.5] : [1, 1.75]}
-          camera={{ position: [0, 0.24, -1.35], fov: 50 }}
+          camera={{ position: [0, 0.24, 4.5], fov: 50 }}
           gl={{ antialias: !isMobile, alpha: false, powerPreference: isMobile ? "low-power" : "high-performance" }}
         >
           <GalleryScene
             projects={projects}
             scrollRef={scrollRef}
             activeIndex={activeIndex}
+            entered={entered}
             reducedMotion={reducedMotion}
             quality={isMobile ? "low" : "high"}
+            onEnter={onEnter}
             onActiveChange={onActiveChange}
             onFocusIndex={handleFocusIndex}
             onSelectProject={onSelectProject}

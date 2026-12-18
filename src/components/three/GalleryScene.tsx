@@ -42,36 +42,43 @@ export interface GallerySceneProps {
   projects: readonly Project[];
   scrollRef: React.MutableRefObject<GalleryScrollState>;
   activeIndex: number;
+  /** False while standing outside the closed grand double doors; true once opened to enter. */
+  entered: boolean;
   reducedMotion?: boolean;
   quality?: "low" | "high";
+  onEnter: () => void;
   onActiveChange: (index: number) => void;
   onFocusIndex: (index: number) => void;
   onSelectProject: (project: Project) => void;
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Corridor architecture & artwork layout constants                          */
+/*  Corridor architecture & door layout constants                             */
 /* -------------------------------------------------------------------------- */
 
 const CORRIDOR_HALF_W = 3.6;
 const FLOOR_Y = -1.65;
-const CEILING_Y = 2.85;
+const CEILING_Y = 2.95;
 const WALL_H = CEILING_Y - FLOOR_Y;
 const WALL_CENTER_Y = (FLOOR_Y + CEILING_Y) / 2;
+
+const DOOR_Z = 0.6;
+const OUTSIDE_CAM_Z = DOOR_Z + 3.9;
+const START_Z = 6.4;
 
 const ART_W = 3.1;
 const ART_H = 1.94;
 const PLANE_ASPECT = ART_W / ART_H;
 const MAT_PAD = 0.14;
 const BEZEL_PAD = 0.065;
-const ART_CENTER_Y = 0.26;
+const ART_CENTER_Y = 0.28;
 
 const FIRST_EXHIBIT_Z = -4.2;
 const BAY_STEP = 5.6;
-const MAX_YAW = 1.38; // ~79 deg left/right to face either wall squarely
-const MAX_PITCH = 0.32; // ~18 deg up/down
-const WALK_KEY_SPEED = 0.85; // bays per second while holding W/S or Up/Down
-const LOOK_KEY_SPEED = 1.65; // radians per second while holding A/D or Left/Right
+const MAX_YAW = 1.38;
+const MAX_PITCH = 0.32;
+const WALK_KEY_SPEED = 0.85;
+const LOOK_KEY_SPEED = 1.65;
 
 /** Computes the Z coordinate along the corridor for exhibit `index`. */
 const exhibitZ = (index: number): number => FIRST_EXHIBIT_Z - index * BAY_STEP;
@@ -119,18 +126,14 @@ const ARTWORK_FRAGMENT_SHADER = /* glsl */ `
 
     vec4 tex = texture2D(uMap, uv);
 
-    // Overhead brass picture-lamp cone + interactive hover gleam
+    // Bright cheerful gallery lighting + warm overhead gleam on hover
     vec2 lampCenter = mix(vec2(0.5, 0.85), uPointer, uHover * 0.55);
     float spot = smoothstep(1.05, 0.08, distance(vUv, lampCenter));
-    vec3 warmLamp = vec3(1.0, 0.91, 0.78);
+    vec3 warmSun = vec3(1.0, 0.96, 0.88);
 
-    float brightness = mix(0.68, 1.0, max(uFocus, uHover * 0.9));
+    float brightness = mix(0.86, 1.02, max(uFocus, uHover * 0.95));
     vec3 color = tex.rgb * brightness;
-    color += warmLamp * spot * (0.055 * uFocus + 0.095 * uHover);
-
-    // Soft museum print vignette
-    float vig = smoothstep(1.18, 0.36, length(vUv - 0.5));
-    color *= mix(0.88, 1.0, vig);
+    color += warmSun * spot * (0.03 * uFocus + 0.08 * uHover);
 
     gl_FragColor = vec4(color, 1.0);
     #include <tonemapping_fragment>
@@ -139,14 +142,14 @@ const ARTWORK_FRAGMENT_SHADER = /* glsl */ `
 `;
 
 /* -------------------------------------------------------------------------- */
-/*  Procedural matte gallery floor texture                                    */
+/*  Procedural rich velvet red carpet floor texture                           */
 /* -------------------------------------------------------------------------- */
 
 /**
- * Generates a subtle matte dark architectural timber/stone tile floor texture
- * so forward walking speed along the corridor feels immediately tactile.
+ * Generates a cheerful woven crimson-red velvet carpet texture with subtle
+ * plush weave variation so walking speed along the red carpet reads clearly.
  */
-function useCorridorFloorTexture(): THREE.CanvasTexture | null {
+function useRedCarpetTexture(): THREE.CanvasTexture | null {
   const texture = useMemo(() => {
     try {
       if (typeof document === "undefined") return null;
@@ -156,44 +159,54 @@ function useCorridorFloorTexture(): THREE.CanvasTexture | null {
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
 
-      ctx.fillStyle = "#1c1714";
+      // Rich warm crimson-red velvet base
+      ctx.fillStyle = "#a6242d";
       ctx.fillRect(0, 0, size, size);
 
-      // Subtle dark timber plank tonal bands
-      const planks = 8;
-      const pw = size / planks;
-      for (let i = 0; i < planks; i++) {
-        ctx.fillStyle = i % 2 === 0 ? "rgba(255, 232, 205, 0.028)" : "rgba(0, 0, 0, 0.08)";
-        ctx.fillRect(i * pw, 0, pw, size);
-        ctx.strokeStyle = "rgba(0, 0, 0, 0.38)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(i * pw, 0);
-        ctx.lineTo(i * pw, size);
-        ctx.stroke();
+      // Subtle plush center highlight gradient
+      const grad = ctx.createLinearGradient(0, 0, size, 0);
+      grad.addColorStop(0, "rgba(85, 12, 18, 0.25)");
+      grad.addColorStop(0.5, "rgba(255, 185, 165, 0.10)");
+      grad.addColorStop(1, "rgba(85, 12, 18, 0.25)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      // Fine subtle woven carpet fibers
+      ctx.fillStyle = "rgba(255, 220, 200, 0.045)";
+      for (let y = 0; y < size; y += 8) {
+        ctx.fillRect(0, y, size, 2);
+      }
+      ctx.fillStyle = "rgba(70, 10, 16, 0.06)";
+      for (let x = 0; x < size; x += 12) {
+        ctx.fillRect(x, 0, 2, size);
       }
 
-      // Subtle cross joints
-      ctx.strokeStyle = "rgba(0, 0, 0, 0.24)";
+      // Subtle classic diamond motif down the carpet weave
+      ctx.strokeStyle = "rgba(240, 195, 125, 0.08)";
       ctx.lineWidth = 2;
-      for (let row = 0; row < 4; row++) {
-        const y = (row + 0.5) * (size / 4);
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(size, y);
-        ctx.stroke();
+      const step = 64;
+      for (let y = 0; y <= size; y += step) {
+        for (let x = 0; x <= size; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, y - 18);
+          ctx.lineTo(x + 18, y);
+          ctx.lineTo(x, y + 18);
+          ctx.lineTo(x - 18, y);
+          ctx.closePath();
+          ctx.stroke();
+        }
       }
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3, 14);
+      tex.repeat.set(2, 12);
       tex.anisotropy = 4;
       tex.needsUpdate = true;
       return tex;
     } catch (error) {
-      console.warn("[GalleryScene] Failed to create corridor floor texture.", error);
+      console.warn("[GalleryScene] Failed to create red carpet texture.", error);
       return null;
     }
   }, []);
@@ -203,21 +216,22 @@ function useCorridorFloorTexture(): THREE.CanvasTexture | null {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Main Walkable 3D Corridor Scene                                           */
+/*  Main Cheerful Sunlit 3D Gallery Corridor + Grand Double Doors             */
 /* -------------------------------------------------------------------------- */
 
 /**
- * Walkable 3D architectural museum corridor (Lorong Pameran 3D).
- * Visitors walk forward/backward along `-Z` between left and right gallery walls
- * lined with framed projects, brass picture lamps, rhythmic pilasters, ceiling ribs,
- * and a warm glowing arched portal at the far end of the hall.
+ * Cheerful, sunlit walkable 3D museum corridor with warm cream walls, honey-oak trim,
+ * full red carpet floor, and an interactive grand double entrance door that swings open
+ * as the visitor walks inside.
  */
 export default function GalleryScene({
   projects,
   scrollRef,
   activeIndex,
+  entered,
   reducedMotion = false,
   quality = "high",
+  onEnter,
   onActiveChange,
   onFocusIndex,
   onSelectProject,
@@ -225,22 +239,21 @@ export default function GalleryScene({
   const count = Math.max(1, projects.length);
   const reportedRef = useRef(activeIndex);
   const pointerNdc = useRef({ x: 0, y: 0 });
+  const entryProgress = useRef(entered ? 1 : 0);
   const travelerLightRef = useRef<THREE.PointLight>(null);
 
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const { width, height } = useThree((s) => s.size);
 
-  const startZ = 4.6;
   const endZ = exhibitZ(count - 1) - 6.4;
-  const hallLength = startZ - endZ;
-  const hallCenterZ = (startZ + endZ) / 2;
+  const hallLength = START_Z - endZ;
+  const hallCenterZ = (START_Z + endZ) / 2;
 
-  // Use YXZ Euler order for natural first-person yaw (left/right) then pitch (up/down)
   useEffect(() => {
     camera.rotation.order = "YXZ";
   }, [camera]);
 
-  // Subtle natural mouse-peek parallax (only ±8 deg) so the view feels alive without pulling
+  // Subtle natural mouse-peek parallax
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
@@ -255,37 +268,47 @@ export default function GalleryScene({
     reportedRef.current = activeIndex;
   }, [activeIndex]);
 
-  // First-person corridor walking loop: walk strictly straight down the center (-Z),
-  // look freely left/right (±79 deg) via drag or A/D/Left-Right, and gently straighten while walking.
+  // First-person entry & straight corridor walking loop
   useFrame((_state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const s = scrollRef.current;
     const maxIndex = Math.max(0, projects.length - 1);
+    const motion = reducedMotion ? 0 : 1;
 
-    // 1. Continuous held-key walking (W/S or Up/Down) and looking (A/D or Left/Right)
-    const walkKeyDir = (s.keys.forward ? 1 : 0) - (s.keys.backward ? 1 : 0);
-    if (walkKeyDir !== 0) {
-      s.target += walkKeyDir * WALK_KEY_SPEED * dt;
-      s.lastWalkAt = performance.now();
-    }
+    // 1. Smoothly animate entry transition through the opening double doors
+    const targetEntry = entered ? 1 : 0;
+    const entrySpeed = reducedMotion ? 1 : Math.min(1, dt * 2.4);
+    entryProgress.current = THREE.MathUtils.lerp(entryProgress.current, targetEntry, entrySpeed);
+    if (Math.abs(targetEntry - entryProgress.current) < 0.002) entryProgress.current = targetEntry;
 
-    const lookKeyDir = (s.keys.left ? 1 : 0) - (s.keys.right ? 1 : 0);
-    if (lookKeyDir !== 0) {
-      s.targetYaw += lookKeyDir * LOOK_KEY_SPEED * dt;
+    // 2. While inside, allow continuous keyboard walking & looking
+    if (entered && entryProgress.current > 0.65) {
+      const walkKeyDir = (s.keys.forward ? 1 : 0) - (s.keys.backward ? 1 : 0);
+      if (walkKeyDir !== 0) {
+        s.target += walkKeyDir * WALK_KEY_SPEED * dt;
+        s.lastWalkAt = performance.now();
+      }
+
+      const lookKeyDir = (s.keys.left ? 1 : 0) - (s.keys.right ? 1 : 0);
+      if (lookKeyDir !== 0) {
+        s.targetYaw += lookKeyDir * LOOK_KEY_SPEED * dt;
+      }
+
+      const isActivelyWalking = walkKeyDir !== 0 || performance.now() - s.lastWalkAt < 180;
+      if (isActivelyWalking && !s.dragging && lookKeyDir === 0) {
+        s.targetYaw = THREE.MathUtils.lerp(s.targetYaw, 0, Math.min(1, dt * 2.2));
+        s.targetPitch = THREE.MathUtils.lerp(s.targetPitch, 0, Math.min(1, dt * 2.2));
+      }
+    } else if (!entered) {
+      // Outside the double doors: hold at entrance bay, allow gentle looking around
+      s.target = 0;
+      s.current = 0;
     }
 
     s.target = THREE.MathUtils.clamp(s.target, 0, maxIndex);
     s.targetYaw = THREE.MathUtils.clamp(s.targetYaw, -MAX_YAW, MAX_YAW);
     s.targetPitch = THREE.MathUtils.clamp(s.targetPitch, -MAX_PITCH, MAX_PITCH);
 
-    // 2. Smoothly straighten gaze back toward looking forward while walking (unless actively looking)
-    const isActivelyWalking = walkKeyDir !== 0 || performance.now() - s.lastWalkAt < 180;
-    if (isActivelyWalking && !s.dragging && lookKeyDir === 0) {
-      s.targetYaw = THREE.MathUtils.lerp(s.targetYaw, 0, Math.min(1, dt * 2.2));
-      s.targetPitch = THREE.MathUtils.lerp(s.targetPitch, 0, Math.min(1, dt * 2.2));
-    }
-
-    // 3. Smooth damping for walking position & first-person head rotation
     const prev = s.current;
     const posLerp = reducedMotion ? 1 : Math.min(1, dt * 7.5);
     const lookLerp = reducedMotion ? 1 : Math.min(1, dt * 10);
@@ -299,50 +322,58 @@ export default function GalleryScene({
     const rawVel = dt > 0 ? (s.current - prev) / dt : 0;
     s.velocity = reducedMotion ? 0 : THREE.MathUtils.lerp(s.velocity, rawVel, Math.min(1, dt * 9));
 
-    const rounded = THREE.MathUtils.clamp(Math.round(s.current), 0, maxIndex);
-    if (rounded !== reportedRef.current) {
-      reportedRef.current = rounded;
-      onActiveChange(rounded);
+    if (entered) {
+      const rounded = THREE.MathUtils.clamp(Math.round(s.current), 0, maxIndex);
+      if (rounded !== reportedRef.current) {
+        reportedRef.current = rounded;
+        onActiveChange(rounded);
+      }
     }
 
-    // 4. Straight-center corridor camera position + subtle walking head-bob
+    // 3. Camera Z: outside doors → glides smoothly through doorway → straight corridor walk
     const aspect = width > 0 && height > 0 ? width / height : 1.6;
-    const motion = reducedMotion ? 0 : 1;
-    const activeZ = FIRST_EXHIBIT_Z - s.current * BAY_STEP;
     const zStandBack = aspect < 0.9 ? 3.35 : 2.85;
-    const walkBob = Math.sin(s.current * Math.PI * 4) * Math.min(0.05, Math.abs(s.velocity) * 0.035) * motion;
+    const insideCorridorZ = FIRST_EXHIBIT_Z - s.current * BAY_STEP + zStandBack;
+    const desiredCamZ = THREE.MathUtils.lerp(OUTSIDE_CAM_Z, insideCorridorZ, entryProgress.current);
+
+    const entryBob =
+      entryProgress.current > 0.02 && entryProgress.current < 0.98
+        ? Math.sin(entryProgress.current * Math.PI * 3) * 0.045 * motion
+        : 0;
+    const walkBob =
+      Math.sin(s.current * Math.PI * 4) * Math.min(0.05, Math.abs(s.velocity) * 0.035) * motion + entryBob;
 
     camera.position.x = THREE.MathUtils.lerp(camera.position.x, 0, Math.min(1, dt * 6));
     camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0.24 + walkBob, Math.min(1, dt * 8));
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, activeZ + zStandBack, Math.min(1, dt * 8));
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, desiredCamZ, Math.min(1, dt * 7));
 
-    // Apply free first-person yaw/pitch + gentle cursor peek (always level horizon)
-    const peekYaw = -pointerNdc.current.x * 0.14 * motion;
-    const peekPitch = pointerNdc.current.y * 0.07 * motion;
+    // Free first-person yaw/pitch + gentle cursor peek (always level horizon)
+    const peekYaw = -pointerNdc.current.x * 0.12 * motion;
+    const peekPitch = pointerNdc.current.y * 0.06 * motion;
 
     camera.rotation.y = THREE.MathUtils.clamp(s.yaw + peekYaw, -MAX_YAW - 0.1, MAX_YAW + 0.1);
     camera.rotation.x = THREE.MathUtils.clamp(s.pitch + peekPitch, -MAX_PITCH - 0.05, MAX_PITCH + 0.05);
     camera.rotation.z = 0;
 
-    // Warm lantern light travels smoothly with the visitor down the corridor
     if (travelerLightRef.current) {
-      travelerLightRef.current.position.set(0, 2.0, camera.position.z - 2.4);
+      travelerLightRef.current.position.set(0, 2.2, camera.position.z - 2.0);
     }
   });
 
   return (
     <>
-      {/* Warm dark corridor backdrop & atmospheric depth fog */}
-      <color attach="background" args={["#14100d"]} />
-      <fog attach="fog" args={["#14100d", 9, 32]} />
+      {/* Bright, cheerful sunlit warm cream atmosphere */}
+      <color attach="background" args={["#f3e8d9"]} />
+      <fog attach="fog" args={["#f2e6d6", 14, 42]} />
 
-      {/* Warm museum lighting */}
-      <ambientLight intensity={0.48} color="#ffeede" />
-      <hemisphereLight args={["#ffdfb8", "#1d1612", 0.5]} />
-      <directionalLight position={[0, 4, 6]} intensity={0.65} color="#ffdcb5" />
-      <pointLight ref={travelerLightRef} color="#ffba6b" intensity={8} distance={16} decay={2} />
+      {/* Bright cheerful sunlit daylight museum lighting */}
+      <ambientLight intensity={1.05} color="#fff9f0" />
+      <hemisphereLight args={["#fffaf2", "#d6b798", 0.95]} />
+      <directionalLight position={[2.5, 5.5, 6]} intensity={1.1} color="#fff3df" />
+      <directionalLight position={[-3, 4, -4]} intensity={0.65} color="#ffeed6" />
+      <pointLight ref={travelerLightRef} color="#ffdfad" intensity={5.5} distance={18} decay={2} />
 
-      {/* Architectural hallway shell */}
+      {/* Cheerful architectural corridor shell with full red carpet */}
       <CorridorArchitecture
         count={count}
         hallLength={hallLength}
@@ -350,28 +381,32 @@ export default function GalleryScene({
         endZ={endZ}
       />
 
-      {/* Framed artworks hung alternately along left & right corridor walls */}
+      {/* Interactive Grand Double Main Entrance Doors (Pintu Utama Ganda) */}
+      <EntranceDoubleDoors entered={entered} reducedMotion={reducedMotion} onEnter={onEnter} />
+
+      {/* Framed artworks hung alternately along left & right sunlit walls */}
       {projects.map((project, index) => (
         <CorridorArtwork
           key={project.slug}
           project={project}
           index={index}
+          entered={entered}
           scrollRef={scrollRef}
           onFocusIndex={onFocusIndex}
           onSelectProject={onSelectProject}
         />
       ))}
 
-      {/* Subtle warm museum dust floating along the corridor */}
+      {/* Soft sunlit golden dust motes floating cheerily in the hall */}
       {!reducedMotion && (
         <Sparkles
-          count={quality === "low" ? 24 : 56}
+          count={quality === "low" ? 20 : 48}
           scale={[CORRIDOR_HALF_W * 1.7, WALL_H * 0.85, hallLength * 0.88]}
-          position={[0, 0.5, hallCenterZ]}
-          size={2.1}
-          speed={0.18}
-          opacity={0.42}
-          color="#ffd79e"
+          position={[0, 0.65, hallCenterZ]}
+          size={2.0}
+          speed={0.16}
+          opacity={0.48}
+          color="#ffe09e"
         />
       )}
     </>
@@ -379,7 +414,220 @@ export default function GalleryScene({
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Architectural Corridor Shell (Floor, Walls, Pilasters, Ceiling, Portal)   */
+/*  Interactive Grand Double Entrance Doors (Pintu Utama Ganda)               */
+/* -------------------------------------------------------------------------- */
+
+function EntranceDoubleDoors({
+  entered,
+  reducedMotion,
+  onEnter,
+}: {
+  entered: boolean;
+  reducedMotion: boolean;
+  onEnter: () => void;
+}) {
+  const leftHingeRef = useRef<THREE.Group>(null);
+  const rightHingeRef = useRef<THREE.Group>(null);
+  const [hovered, setHovered] = useState(false);
+
+  const openingHalfW = 1.3;
+  const leafW = 1.28;
+  const doorH = 3.25;
+  const doorTopY = FLOOR_Y + doorH;
+  const doorMidY = FLOOR_Y + doorH / 2;
+  const sideWallW = CORRIDOR_HALF_W - openingHalfW;
+  const headerH = CEILING_Y - doorTopY;
+
+  useEffect(() => {
+    return () => {
+      if (typeof document !== "undefined") document.body.style.cursor = "auto";
+    };
+  }, []);
+
+  // Swing both grand wooden doors smoothly inward into the sunlit corridor when opened
+  useFrame((_state, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    const openAngle = entered ? 1.78 : hovered ? 0.08 : 0; // slight inviting ajar peek on hover!
+    const speed = reducedMotion ? 1 : Math.min(1, dt * 4.2);
+
+    if (leftHingeRef.current) {
+      leftHingeRef.current.rotation.y = THREE.MathUtils.lerp(leftHingeRef.current.rotation.y, openAngle, speed);
+    }
+    if (rightHingeRef.current) {
+      rightHingeRef.current.rotation.y = THREE.MathUtils.lerp(rightHingeRef.current.rotation.y, -openAngle, speed);
+    }
+  });
+
+  const handleDoorClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    if (!entered) onEnter();
+  };
+
+  const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
+    if (entered) return;
+    e.stopPropagation();
+    setHovered(true);
+    if (e.pointerType !== "touch" && typeof document !== "undefined") {
+      document.body.style.cursor = "pointer";
+    }
+  };
+
+  const handlePointerOut = () => {
+    setHovered(false);
+    if (typeof document !== "undefined") {
+      document.body.style.cursor = "auto";
+    }
+  };
+
+  return (
+    <group position={[0, 0, DOOR_Z]}>
+      {/* Left & right ivory partition walls flanking the grand doorway */}
+      {([-1, 1] as const).map((side) => (
+        <group key={side}>
+          <mesh position={[side * (openingHalfW + sideWallW / 2), WALL_CENTER_Y, 0]}>
+            <boxGeometry args={[sideWallW, WALL_H, 0.28]} />
+            <meshStandardMaterial color="#f8f2e8" roughness={0.88} />
+          </mesh>
+          {/* Decorative cream fluted jamb column framing the doorway */}
+          <mesh position={[side * (openingHalfW + 0.1), WALL_CENTER_Y, 0.16]}>
+            <boxGeometry args={[0.24, WALL_H, 0.12]} />
+            <meshStandardMaterial color="#fffaf2" roughness={0.84} />
+          </mesh>
+          {/* Warm honey-oak baseboard trim on partition wall */}
+          <mesh position={[side * (openingHalfW + sideWallW / 2), FLOOR_Y + 0.14, 0.16]}>
+            <boxGeometry args={[sideWallW, 0.28, 0.06]} />
+            <meshStandardMaterial color="#c68f5b" roughness={0.78} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Top entrance wall header with warm sunlit transom window above the double doors */}
+      <mesh position={[0, doorTopY + headerH / 2, 0]}>
+        <boxGeometry args={[openingHalfW * 2 + 0.1, headerH, 0.28]} />
+        <meshStandardMaterial color="#f8f2e8" roughness={0.88} />
+      </mesh>
+      {/* Glowing sunlit arched transom window above the doors */}
+      <mesh position={[0, doorTopY + 0.08, 0.15]}>
+        <circleGeometry args={[1.08, 36, 0, Math.PI]} />
+        <meshStandardMaterial
+          color="#fff7e6"
+          emissive="#ffdfa6"
+          emissiveIntensity={0.85}
+          roughness={0.35}
+        />
+      </mesh>
+      {/* Decorative honey-oak arch molding over the transom */}
+      <mesh position={[0, doorTopY + 0.08, 0.17]}>
+        <torusGeometry args={[1.12, 0.075, 16, 40, Math.PI]} />
+        <meshStandardMaterial color="#c68f5b" roughness={0.74} />
+      </mesh>
+      {/* Horizontal door lintel bar */}
+      <mesh position={[0, doorTopY + 0.04, 0.16]}>
+        <boxGeometry args={[openingHalfW * 2 + 0.44, 0.14, 0.16]} />
+        <meshStandardMaterial color="#c68f5b" roughness={0.74} />
+      </mesh>
+
+      {/* Left Door Leaf (hinged at outer-left x = -openingHalfW) */}
+      <group
+        ref={leftHingeRef}
+        position={[-openingHalfW, doorMidY, 0]}
+        onClick={handleDoorClick}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+      >
+        <DoorLeaf side={-1} width={leafW} height={doorH} highlighted={hovered && !entered} />
+      </group>
+
+      {/* Right Door Leaf (hinged at outer-right x = +openingHalfW) */}
+      <group
+        ref={rightHingeRef}
+        position={[openingHalfW, doorMidY, 0]}
+        onClick={handleDoorClick}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+      >
+        <DoorLeaf side={1} width={leafW} height={doorH} highlighted={hovered && !entered} />
+      </group>
+    </group>
+  );
+}
+
+/** One handcrafted honey-oak & brass panel leaf of the grand double entrance door. */
+function DoorLeaf({
+  side,
+  width,
+  height,
+  highlighted,
+}: {
+  side: -1 | 1;
+  width: number;
+  height: number;
+  highlighted: boolean;
+}) {
+  // Left leaf extends along +X from hinge; right leaf extends along -X from hinge
+  const offsetX = -side * (width / 2);
+  const handleX = -side * (width - 0.16);
+
+  return (
+    <group>
+      {/* Main warm honey-oak door slab */}
+      <RoundedBox args={[width, height, 0.1]} radius={0.018} smoothness={3} position={[offsetX, 0, 0]}>
+        <meshStandardMaterial
+          color={highlighted ? "#c78b54" : "#b87d48"}
+          roughness={0.76}
+          metalness={0.04}
+        />
+      </RoundedBox>
+
+      {/* Upper warm frosted-glass gallery peek window (both sides) */}
+      <RoundedBox args={[width * 0.64, height * 0.36, 0.116]} radius={0.014} smoothness={3} position={[offsetX, 0.56, 0]}>
+        <meshStandardMaterial
+          color="#fff6e6"
+          emissive="#ffe0ab"
+          emissiveIntensity={highlighted ? 0.72 : 0.48}
+          roughness={0.35}
+        />
+      </RoundedBox>
+
+      {/* Window muntin crossbars */}
+      <mesh position={[offsetX, 0.56, 0]}>
+        <boxGeometry args={[0.045, height * 0.36, 0.125]} />
+        <meshStandardMaterial color="#9c6434" roughness={0.76} />
+      </mesh>
+      <mesh position={[offsetX, 0.56, 0]}>
+        <boxGeometry args={[width * 0.64, 0.045, 0.125]} />
+        <meshStandardMaterial color="#9c6434" roughness={0.76} />
+      </mesh>
+
+      {/* Lower decorative recessed wood molding panel */}
+      <RoundedBox args={[width * 0.66, height * 0.32, 0.114]} radius={0.012} smoothness={3} position={[offsetX, -0.78, 0]}>
+        <meshStandardMaterial color="#9d6637" roughness={0.8} />
+      </RoundedBox>
+      <RoundedBox args={[width * 0.54, height * 0.24, 0.12]} radius={0.01} smoothness={3} position={[offsetX, -0.78, 0]}>
+        <meshStandardMaterial color="#b47945" roughness={0.76} />
+      </RoundedBox>
+
+      {/* Tall polished brass pull handles on both front and back faces */}
+      {([0.085, -0.085] as const).map((zPos) => (
+        <group key={zPos} position={[handleX, -0.05, zPos]}>
+          <mesh>
+            <cylinderGeometry args={[0.022, 0.022, 0.44, 16]} />
+            <meshStandardMaterial color="#e0b25c" roughness={0.3} metalness={0.72} />
+          </mesh>
+          {[-0.18, 0.18].map((yPos) => (
+            <mesh key={yPos} position={[0, yPos, zPos > 0 ? -0.03 : 0.03]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.014, 0.014, 0.06, 12]} />
+              <meshStandardMaterial color="#d4a24a" roughness={0.34} metalness={0.7} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Cheerful Sunlit Corridor Shell (Full Red Carpet, Cream Walls, Skylights)  */
 /* -------------------------------------------------------------------------- */
 
 function CorridorArchitecture({
@@ -393,159 +641,172 @@ function CorridorArchitecture({
   hallCenterZ: number;
   endZ: number;
 }) {
-  const floorMap = useCorridorFloorTexture();
+  const carpetMap = useRedCarpetTexture();
 
-  // Rhythmic structural bay ribs placed cleanly between exhibits
+  // Rhythmic ivory pilasters & honey-oak ceiling beams along the corridor
   const ribZPositions = useMemo(() => {
     const ribs: number[] = [];
     const firstRib = FIRST_EXHIBIT_Z + BAY_STEP * 0.5;
     for (let i = 0; i <= count + 1; i++) {
       const z = firstRib - i * BAY_STEP;
-      if (z > endZ + 0.6) ribs.push(z);
+      if (z > endZ + 0.6 && z < DOOR_Z - 0.5) ribs.push(z);
     }
     return ribs;
   }, [count, endZ]);
 
   return (
     <group>
-      {/* Matte dark timber/stone gallery floor */}
+      {/* Full rich crimson red carpet spanning the entire floor */}
       <mesh position={[0, FLOOR_Y, hallCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[CORRIDOR_HALF_W * 2, hallLength]} />
         <meshStandardMaterial
-          color={floorMap ? "#ffffff" : "#1c1714"}
-          map={floorMap ?? undefined}
-          roughness={0.86}
-          metalness={0.06}
+          color={carpetMap ? "#ffffff" : "#a6242d"}
+          map={carpetMap ?? undefined}
+          roughness={0.94}
+          metalness={0.0}
         />
       </mesh>
 
-      {/* Subtle center gallery floor runner carpet */}
-      <mesh position={[0, FLOOR_Y + 0.008, hallCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[2.2, hallLength - 1.5]} />
-        <meshStandardMaterial color="#241c17" roughness={0.95} metalness={0} />
-      </mesh>
-      {/* Thin warm brass runner borders */}
-      {[-1.12, 1.12].map((x) => (
-        <mesh key={x} position={[x, FLOOR_Y + 0.01, hallCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[0.035, hallLength - 1.5]} />
-          <meshStandardMaterial color="#9c6f3e" roughness={0.65} metalness={0.2} />
+      {/* Classy golden-brass carpet border trim running along both edges */}
+      {[-CORRIDOR_HALF_W + 0.36, CORRIDOR_HALF_W - 0.36].map((x) => (
+        <mesh key={x} position={[x, FLOOR_Y + 0.008, hallCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[0.075, hallLength]} />
+          <meshStandardMaterial color="#d9a857" roughness={0.55} metalness={0.32} />
         </mesh>
       ))}
 
-      {/* Dark coffered ceiling */}
+      {/* Bright airy skylight ceiling */}
       <mesh position={[0, CEILING_Y, hallCenterZ]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[CORRIDOR_HALF_W * 2, hallLength]} />
-        <meshStandardMaterial color="#181310" roughness={0.94} metalness={0} />
+        <meshStandardMaterial color="#fff9f0" roughness={0.9} />
       </mesh>
 
-      {/* Left & Right gallery walls + baseboards + crown molding */}
+      {/* Glowing warm daylight skylight strip down the center of the ceiling */}
+      <mesh position={[0, CEILING_Y - 0.015, hallCenterZ]} rotation={[Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2.5, hallLength - 2]} />
+        <meshStandardMaterial
+          color="#fffcf5"
+          emissive="#ffefd1"
+          emissiveIntensity={0.62}
+          roughness={0.4}
+        />
+      </mesh>
+
+      {/* Left & Right sunlit warm cream plaster walls + honey-oak baseboards & ivory crown molding */}
       {([-1, 1] as const).map((side) => (
         <group key={side}>
-          {/* Main warm plaster wall */}
+          {/* Bright sunlit warm cream wall */}
           <mesh
             position={[side * CORRIDOR_HALF_W, WALL_CENTER_Y, hallCenterZ]}
             rotation={[0, -side * (Math.PI / 2), 0]}
           >
             <planeGeometry args={[hallLength, WALL_H]} />
-            <meshStandardMaterial color="#27211d" roughness={0.92} metalness={0.02} />
+            <meshStandardMaterial color="#f6efe4" roughness={0.9} metalness={0} />
           </mesh>
 
-          {/* Baseboard molding */}
-          <mesh position={[side * (CORRIDOR_HALF_W - 0.05), FLOOR_Y + 0.14, hallCenterZ]}>
-            <boxGeometry args={[0.1, 0.28, hallLength]} />
-            <meshStandardMaterial color="#181411" roughness={0.88} />
+          {/* Warm honey-oak baseboard */}
+          <mesh position={[side * (CORRIDOR_HALF_W - 0.05), FLOOR_Y + 0.15, hallCenterZ]}>
+            <boxGeometry args={[0.1, 0.3, hallLength]} />
+            <meshStandardMaterial color="#c68f5b" roughness={0.78} />
           </mesh>
 
-          {/* Crown molding */}
+          {/* Crisp ivory crown molding */}
           <mesh position={[side * (CORRIDOR_HALF_W - 0.06), CEILING_Y - 0.1, hallCenterZ]}>
             <boxGeometry args={[0.12, 0.2, hallLength]} />
-            <meshStandardMaterial color="#181411" roughness={0.88} />
+            <meshStandardMaterial color="#fffbf4" roughness={0.85} />
           </mesh>
 
-          {/* Ceiling track lighting rail */}
+          {/* Warm brass gallery track rail */}
           <mesh position={[side * (CORRIDOR_HALF_W - 1.15), CEILING_Y - 0.12, hallCenterZ]}>
-            <boxGeometry args={[0.06, 0.06, hallLength - 1]} />
-            <meshStandardMaterial color="#2a2420" roughness={0.65} metalness={0.3} />
+            <boxGeometry args={[0.055, 0.055, hallLength - 1]} />
+            <meshStandardMaterial color="#c9985a" roughness={0.48} metalness={0.45} />
           </mesh>
         </group>
       ))}
 
-      {/* Rhythmic architectural wall pilasters & overhead ceiling beams */}
+      {/* Rhythmic ivory pilasters & warm honey-oak overhead ceiling beams */}
       {ribZPositions.map((z) => (
         <group key={z} position={[0, 0, z]}>
           {([-1, 1] as const).map((side) => (
-            <mesh key={side} position={[side * (CORRIDOR_HALF_W - 0.1), WALL_CENTER_Y, 0]}>
-              <boxGeometry args={[0.2, WALL_H, 0.26]} />
-              <meshStandardMaterial color="#1f1a16" roughness={0.9} />
+            <mesh key={side} position={[side * (CORRIDOR_HALF_W - 0.09), WALL_CENTER_Y, 0]}>
+              <boxGeometry args={[0.18, WALL_H, 0.26]} />
+              <meshStandardMaterial color="#fcf7ef" roughness={0.86} />
             </mesh>
           ))}
-          {/* Overhead ceiling beam */}
-          <mesh position={[0, CEILING_Y - 0.14, 0]}>
-            <boxGeometry args={[CORRIDOR_HALF_W * 2, 0.28, 0.26]} />
-            <meshStandardMaterial color="#1b1613" roughness={0.92} />
+          {/* Warm honey-oak ceiling beam */}
+          <mesh position={[0, CEILING_Y - 0.13, 0]}>
+            <boxGeometry args={[CORRIDOR_HALF_W * 2, 0.26, 0.26]} />
+            <meshStandardMaterial color="#be8652" roughness={0.78} />
           </mesh>
         </group>
       ))}
 
-      {/* Far-end corridor wall with warm glowing arched studio portal */}
+      {/* Back vestibule wall behind starting point so looking back outside doors stays enclosed */}
+      <mesh position={[0, WALL_CENTER_Y, START_Z]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[CORRIDOR_HALF_W * 2, WALL_H]} />
+        <meshStandardMaterial color="#f5ede1" roughness={0.9} />
+      </mesh>
+
+      {/* Far-end corridor wall with cheerful sunlit arched glass portal */}
       <group position={[0, 0, endZ]}>
         <mesh position={[0, WALL_CENTER_Y, 0]}>
           <planeGeometry args={[CORRIDOR_HALF_W * 2, WALL_H]} />
-          <meshStandardMaterial color="#221c18" roughness={0.92} />
+          <meshStandardMaterial color="#f5ede1" roughness={0.9} />
         </mesh>
 
-        {/* Warm glowing inner archway */}
-        <mesh position={[0, -0.08, 0.03]}>
-          <planeGeometry args={[2.1, 3.1]} />
+        {/* Sunlit warm ivory-gold archway */}
+        <mesh position={[0, -0.05, 0.03]}>
+          <planeGeometry args={[2.2, 3.2]} />
           <meshStandardMaterial
-            color="#ffd39a"
-            emissive="#ff9f45"
-            emissiveIntensity={1.1}
-            roughness={0.4}
+            color="#fff9eb"
+            emissive="#ffe2aa"
+            emissiveIntensity={0.95}
+            roughness={0.35}
           />
         </mesh>
-        <mesh position={[0, 1.46, 0.03]}>
-          <circleGeometry args={[1.05, 32, 0, Math.PI]} />
+        <mesh position={[0, 1.54, 0.03]}>
+          <circleGeometry args={[1.1, 36, 0, Math.PI]} />
           <meshStandardMaterial
-            color="#ffd39a"
-            emissive="#ff9f45"
-            emissiveIntensity={1.1}
-            roughness={0.4}
+            color="#fff9eb"
+            emissive="#ffe2aa"
+            emissiveIntensity={0.95}
+            roughness={0.35}
           />
         </mesh>
 
-        {/* Dark architectural arch surround frame */}
-        <mesh position={[0, 1.46, 0.08]}>
-          <torusGeometry args={[1.12, 0.11, 16, 40, Math.PI]} />
-          <meshStandardMaterial color="#1a1512" roughness={0.86} />
+        {/* Warm honey-oak arch surround */}
+        <mesh position={[0, 1.54, 0.08]}>
+          <torusGeometry args={[1.16, 0.1, 16, 40, Math.PI]} />
+          <meshStandardMaterial color="#c48d59" roughness={0.76} />
         </mesh>
-        {[-1.12, 1.12].map((x) => (
-          <mesh key={x} position={[x, -0.08, 0.08]}>
-            <boxGeometry args={[0.22, 3.12, 0.16]} />
-            <meshStandardMaterial color="#1a1512" roughness={0.86} />
+        {[-1.16, 1.16].map((x) => (
+          <mesh key={x} position={[x, -0.05, 0.08]}>
+            <boxGeometry args={[0.2, 3.2, 0.16]} />
+            <meshStandardMaterial color="#c48d59" roughness={0.76} />
           </mesh>
         ))}
 
-        {/* Warm portal spill light */}
-        <pointLight position={[0, 0.8, 1.4]} color="#ffb25e" intensity={6} distance={12} decay={2} />
+        <pointLight position={[0, 0.9, 1.5]} color="#ffe1ab" intensity={5} distance={14} decay={2} />
       </group>
     </group>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Wall-Hung Framed Artwork + Brass Gallery Picture Lamp                     */
+/*  Wall-Hung Warm Walnut Framed Artwork + Brass Picture Lamp                 */
 /* -------------------------------------------------------------------------- */
 
 function CorridorArtwork({
   project,
   index,
+  entered,
   scrollRef,
   onFocusIndex,
   onSelectProject,
 }: {
   project: Project;
   index: number;
+  entered: boolean;
   scrollRef: React.MutableRefObject<GalleryScrollState>;
   onFocusIndex: (index: number) => void;
   onSelectProject: (project: Project) => void;
@@ -578,16 +839,15 @@ function CorridorArtwork({
     if (lampGlowRef.current) {
       const dist = Math.abs(index - scrollRef.current.current);
       const focus = THREE.MathUtils.clamp(1 - dist * 0.85, 0, 1);
-      lampGlowRef.current.emissiveIntensity = 0.75 + focus * 0.9 + hoverAmount.current * 0.6;
+      lampGlowRef.current.emissiveIntensity = 0.65 + focus * 0.65 + hoverAmount.current * 0.55;
     }
   });
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    if (scrollRef.current.dragging) return;
+    if (!entered || scrollRef.current.dragging) return;
     const dist = Math.abs(index - scrollRef.current.current);
     if (dist > 0.75) {
-      // Walk up beside this painting and turn head gently toward its wall
       scrollRef.current.targetYaw = side === -1 ? 0.92 : -0.92;
       scrollRef.current.targetPitch = 0;
       onFocusIndex(index);
@@ -597,6 +857,7 @@ function CorridorArtwork({
   };
 
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
+    if (!entered) return;
     e.stopPropagation();
     setHovered(true);
     if (e.pointerType !== "touch" && typeof document !== "undefined") {
@@ -624,20 +885,20 @@ function CorridorArtwork({
       onPointerOut={handlePointerOut}
       onPointerMove={handlePointerMove}
     >
-      {/* Subtle wall drop-shadow backdrop behind frame */}
+      {/* Soft warm ambient wall shadow behind the frame */}
       <mesh position={[0, -0.04, 0.005]}>
-        <planeGeometry args={[outerW + 0.16, outerH + 0.16]} />
-        <meshBasicMaterial color="#0b0806" transparent opacity={0.48} depthWrite={false} />
+        <planeGeometry args={[outerW + 0.14, outerH + 0.14]} />
+        <meshBasicMaterial color="#7d624a" transparent opacity={0.22} depthWrite={false} />
       </mesh>
 
-      {/* Matte charcoal museum frame */}
+      {/* Warm walnut wood museum frame */}
       <RoundedBox args={[outerW, outerH, 0.1]} radius={0.024} smoothness={4} position={[0, 0, 0.05]}>
-        <meshStandardMaterial color="#1a1613" roughness={0.82} metalness={0.06} />
+        <meshStandardMaterial color="#5b3d28" roughness={0.72} metalness={0.05} />
       </RoundedBox>
 
-      {/* Warm archival parchment mat */}
+      {/* Crisp bright ivory archival mat */}
       <RoundedBox args={[matW, matH, 0.022]} radius={0.01} smoothness={4} position={[0, 0, 0.104]}>
-        <meshStandardMaterial color="#ede4d5" roughness={0.92} metalness={0} />
+        <meshStandardMaterial color="#fffdf8" roughness={0.9} metalness={0} />
       </RoundedBox>
 
       {/* Framed artwork shader plane */}
@@ -645,7 +906,7 @@ function CorridorArtwork({
         fallback={
           <mesh position={[0, 0, 0.12]}>
             <planeGeometry args={[ART_W, ART_H]} />
-            <meshStandardMaterial color="#2a2420" roughness={0.9} />
+            <meshStandardMaterial color="#e8dfd2" roughness={0.9} />
           </mesh>
         }
       >
@@ -658,46 +919,43 @@ function CorridorArtwork({
         />
       </Suspense>
 
-      {/* Brass museum picture lamp mounted cleanly above the frame */}
+      {/* Warm brass gallery picture lamp above frame */}
       <group position={[0, outerH / 2 + 0.24, 0.16]}>
-        {/* Mounting stem to wall */}
         <mesh position={[0, 0, -0.09]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.018, 0.018, 0.18, 12]} />
-          <meshStandardMaterial color="#b48349" roughness={0.4} metalness={0.65} />
+          <meshStandardMaterial color="#cf9d56" roughness={0.38} metalness={0.65} />
         </mesh>
-        {/* Brass lamp hood bar */}
         <mesh rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.032, 0.032, 0.92, 16]} />
-          <meshStandardMaterial color="#c49154" roughness={0.38} metalness={0.65} />
+          <meshStandardMaterial color="#ddb066" roughness={0.34} metalness={0.68} />
         </mesh>
-        {/* Warm glowing bulb diffuser strip */}
         <mesh position={[0, -0.022, 0.008]}>
           <boxGeometry args={[0.82, 0.016, 0.028]} />
           <meshStandardMaterial
             ref={lampGlowRef}
-            color="#ffe5b8"
-            emissive="#ffb65c"
-            emissiveIntensity={1.1}
+            color="#fff6df"
+            emissive="#ffd48a"
+            emissiveIntensity={0.9}
             toneMapped={false}
           />
         </mesh>
       </group>
 
-      {/* Small museum wall plaque beside the frame */}
+      {/* Clean ivory & brass museum wall plaque beside frame */}
       <RoundedBox
         args={[0.28, 0.16, 0.014]}
         radius={0.006}
         smoothness={3}
         position={[outerW / 2 + 0.28, -outerH / 2 + 0.16, 0.012]}
       >
-        <meshStandardMaterial color="#e8decb" roughness={0.9} />
+        <meshStandardMaterial color="#fffaf1" roughness={0.86} />
       </RoundedBox>
     </group>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Custom GLSL Artwork Plane (Object-Cover Top + Gallery Lamp Spotlight)     */
+/*  Custom GLSL Artwork Plane                                                 */
 /* -------------------------------------------------------------------------- */
 
 function ArtworkShaderPlane({
