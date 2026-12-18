@@ -201,3 +201,52 @@
     mix-blend-mode: overlay;
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Home gallery CTA: grand double doors                                      */
+/* -------------------------------------------------------------------------- */
+.door .door-leaf {
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Hover/focus: an inviting peek. Positive rotateY swings a left-hinged leaf away. */
+.door:hover .door-leaf.origin-left,
+.door:focus-visible .door-leaf.origin-left {
+  transform: rotateY(26deg);
+}
+.door:hover .door-leaf.origin-right,
+.door:focus-visible .door-leaf.origin-right {
+  transform: rotateY(-26deg);
+}
+/* Clicked: swing wide open before navigating. */
+.door[data-open="true"] .door-leaf.origin-left {
+  transform: rotateY(84deg);
+}
+.door[data-open="true"] .door-leaf.origin-right {
+  transform: rotateY(-84deg);
+}
+.door:hover .door-spill,
+.door:focus-visible .door-spill,
+.door[data-open="true"] .door-spill {
+  opacity: 1;
+}
+.door:hover .door-window,
+.door[data-open="true"] .door-window {
+  box-shadow: 0 0 24px rgba(255, 214, 150, 0.8);
+}
+/* Touch screens have no hover, so the doors rest slightly ajar. */
+@media (hover: none) {
+  .door .door-leaf.origin-left {
+    transform: rotateY(12deg);
+  }
+  .door .door-leaf.origin-right {
+    transform: rotateY(-12deg);
+  }
+  .door .door-spill {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .door .door-leaf {
+    transition: none;
+  }
+}
