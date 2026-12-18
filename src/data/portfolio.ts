@@ -10,7 +10,7 @@
 /*                                   Types                                    */
 /* -------------------------------------------------------------------------- */
 
-export type SocialPlatform = "github" | "linkedin" | "email" | "phone" | "location";
+export type SocialPlatform = "github" | "linkedin" | "instagram" | "email" | "phone" | "location";
 
 export interface SocialLink {
   platform: SocialPlatform;
@@ -195,6 +195,12 @@ export const socials: readonly SocialLink[] = [
     platform: "github",
     label: "github.com/diayuunr",
     href: "https://github.com/diayuunr",
+    external: true,
+  },
+  {
+    platform: "instagram",
+    label: "instagram.com/diayuunr",
+    href: "https://instagram.com/diayuunr",
     external: true,
   },
   {

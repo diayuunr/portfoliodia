@@ -48,17 +48,57 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** A small hanging lantern, the site's motif, softly glowing. */
+/** Hanging hexagonal studio lantern matching HeroScene's 3D lantern silhouette and warm glow. */
 function Lantern() {
   return (
-    <div aria-hidden className="relative mx-auto flex w-16 flex-col items-center">
-      <span className="h-14 w-px bg-gradient-to-b from-transparent to-foreground/30" />
-      <span className="h-2 w-9 rounded-t-md bg-[#3a2a1f]" />
-      <span className="relative grid h-14 w-12 place-items-center overflow-hidden rounded-[10px] border-2 border-[#3a2a1f] bg-[radial-gradient(circle_at_50%_60%,#fff4d6,#ffcf7a_45%,#e08a3c)] shadow-[0_0_60px_18px_rgba(255,190,110,0.35)] animate-flicker">
-        <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-[#3a2a1f]/50" />
-      </span>
-      <span className="h-1.5 w-7 rounded-b-md bg-[#3a2a1f]" />
-      <span className="lantern-halo absolute left-1/2 top-12 -z-10 h-64 w-64 -translate-x-1/2 opacity-90" />
+    <div aria-hidden className="relative mx-auto flex w-24 flex-col items-center">
+      <svg
+        viewBox="0 0 96 144"
+        className="h-32 w-24 origin-top animate-float-slow overflow-visible drop-shadow-[0_0_28px_rgba(255,165,70,0.55)]"
+        fill="none"
+      >
+        <defs>
+          <linearGradient id="contact-lantern-glass" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#ffd794" />
+            <stop offset="48%" stopColor="#ffb45e" />
+            <stop offset="100%" stopColor="#ff8a2b" />
+          </linearGradient>
+          <radialGradient id="contact-lantern-core" cx="50%" cy="48%" r="52%">
+            <stop offset="0%" stopColor="#fff4d4" stopOpacity="0.95" />
+            <stop offset="55%" stopColor="#ffb45e" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#ff8a2b" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        {/* Hanging cord */}
+        <line x1="48" y1="0" x2="48" y2="54" stroke="#2b221d" strokeWidth="2.4" />
+
+        {/* Arched hanging ring (matches HeroScene torus ring) */}
+        <path
+          d="M 41 64 A 7 7 0 0 1 55 64"
+          stroke="#2b221d"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+
+        {/* Tapered dark hexagonal roof cap */}
+        <polygon points="35,64 61,64 68,74 28,74" fill="#2b221d" />
+        <polygon points="41,64 55,64 58,74 38,74" fill="#3a2f28" opacity="0.65" />
+
+        {/* Glowing faceted hexagonal amber glass body */}
+        <rect x="31" y="74" width="34" height="44" rx="2" fill="url(#contact-lantern-glass)" className="animate-flicker" />
+        {/* Subtle 3D hexagonal facet shading */}
+        <rect x="31" y="74" width="9" height="44" fill="#e87a24" opacity="0.28" />
+        <rect x="56" y="74" width="9" height="44" fill="#e87a24" opacity="0.28" />
+        <rect x="40" y="74" width="16" height="44" fill="url(#contact-lantern-core)" className="animate-flicker" />
+
+        {/* Tapered dark bottom base */}
+        <polygon points="28,118 68,118 63,127 33,127" fill="#2b221d" />
+        <polygon points="38,118 58,118 55,127 41,127" fill="#3a2f28" opacity="0.55" />
+      </svg>
+
+      {/* Warm ambient studio halo behind the lantern */}
+      <span className="lantern-halo absolute left-1/2 top-16 -z-10 h-64 w-64 -translate-x-1/2 opacity-90 animate-flicker" />
     </div>
   );
 }
@@ -71,8 +111,15 @@ export default function ContactFooter() {
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  // The playground is a full-screen game with its own exit.
-  if (pathname === "/playground" || pathname.startsWith("/playground/")) return null;
+  // Hide on full-screen interactive routes (the 3D gallery and playground).
+  if (
+    pathname === "/playground" ||
+    pathname.startsWith("/playground/") ||
+    pathname === "/projects" ||
+    pathname.startsWith("/projects/")
+  ) {
+    return null;
+  }
 
   const onCopy = async () => {
     window.clearTimeout(timer.current);
