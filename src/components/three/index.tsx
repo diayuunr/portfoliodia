@@ -36,8 +36,15 @@ export const DeskCanvas = dynamic(() => import("./DeskStage"), {
   loading: () => <SceneFallback label="Setting up the desk…" />,
 });
 
+/** Projects page: interactive 3D curved WebGL gallery. */
+export const GalleryCanvas = dynamic(() => import("./GalleryStage"), {
+  ssr: false,
+  loading: () => <SceneFallback label="Hanging the exhibition…" />,
+});
+
 export { SceneFallback };
 export type { SceneCanvasProps } from "./SceneCanvas";
 export type { HeroStageProps } from "./HeroStage";
 export type { DeskStageProps } from "./DeskStage";
+export type { GalleryStageProps } from "./GalleryStage";
 export type { Insets } from "./StudioDesk";
