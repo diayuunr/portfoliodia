@@ -74,8 +74,12 @@ export interface ProjectImage {
   alt: string;
 }
 
+/** Gallery category; the filter tabs on /projects are derived from these values. */
+export type ProjectCategory = "Web Development" | "Mobile App" | "UI/UX & Design" | "AI / Data";
+
 export interface Project {
   slug: string;
+  category: ProjectCategory;
   title: string;
   role: string;
   duration: string;
@@ -88,6 +92,8 @@ export interface Project {
   image: ProjectImage;
   /** Additional screenshots preserved from the original assets folder. */
   gallery?: readonly ProjectImage[];
+  /** Key features, paraphrased from the description. */
+  features?: readonly string[];
   featured: boolean;
 }
 
@@ -279,6 +285,7 @@ export const experience: readonly Experience[] = [
 export const projects: readonly Project[] = [
   {
     slug: "bimbelbeta",
+    category: "Web Development",
     title: "BimbelBeta",
     role: "Front-End Developer",
     duration: "Nov 2026 – Dec 2026",
@@ -289,10 +296,16 @@ export const projects: readonly Project[] = [
     status: "Ongoing",
     image: { src: `${IMG}/bimbelbeta.png`, alt: "BimbelBeta tryout platform" },
     gallery: [{ src: `${IMG}/port-bimbelbeta.png`, alt: "BimbelBeta screenshot" }],
+    features: [
+      "Timed tryouts with scoring for TKA and UTBK",
+      "Premium learning content",
+      "Admin console for question writers",
+    ],
     featured: true,
   },
   {
     slug: "sosiomap",
+    category: "Mobile App",
     title: "Sosiomap Mobile App",
     role: "Front-End Developer",
     duration: "Mar 2026 – May 2026",
@@ -302,10 +315,16 @@ export const projects: readonly Project[] = [
     liveUrl: "https://drive.google.com/file/d/1-ILo9H1ds_PR4QvO0XbPJvXyHrnRi6Cx/view?usp=drive_link",
     codeUrl: "https://github.com/diayuunr/sosiomap-mobapp",
     image: { src: `${IMG}/port-sosiomap.png`, alt: "Sosiomap mobile app" },
+    features: [
+      "Interactive maps for location-based data",
+      "Tax region profiling and analysis",
+      "Full mobile UI, team lead and deployment",
+    ],
     featured: true,
   },
   {
     slug: "studentsxceos-revamp",
+    category: "Web Development",
     title: "StudentsxCEOs Web Revamp",
     role: "Front-End Developer",
     duration: "Feb 2026 – Mar 2026",
@@ -316,10 +335,16 @@ export const projects: readonly Project[] = [
     codeUrl: "https://github.com/diayuunr/studentsxceos-revamp",
     image: { src: `${IMG}/port-sxc1.png`, alt: "StudentsxCEOs website revamp" },
     gallery: [{ src: `${IMG}/port-sxc.png`, alt: "StudentsxCEOs website screenshot" }],
+    features: [
+      "Technical lead for the frontend",
+      "Modernized design and user experience",
+      "Built collaboratively with a student team",
+    ],
     featured: true,
   },
   {
     slug: "quranic-personality-test",
+    category: "Web Development",
     title: "Quranic Personality Test",
     role: "Front-End Developer",
     duration: "Dec 2025 – Feb 2026",
@@ -329,10 +354,16 @@ export const projects: readonly Project[] = [
     liveUrl: "https://quranic-personality-test.vercel.app",
     codeUrl: "https://github.com/Arnold-XV/project-htq",
     image: { src: `${IMG}/port-htq.png`, alt: "Quranic Personality Test landing page" },
+    features: [
+      "Landing page",
+      "Login and register pages",
+      "Responsive, user-friendly interface",
+    ],
     featured: true,
   },
   {
     slug: "omahti-academy",
+    category: "Web Development",
     title: "OmahTI Academy",
     role: "Front-End Developer",
     duration: "June 2025 – Aug 2025",
@@ -342,10 +373,16 @@ export const projects: readonly Project[] = [
     liveUrl: "https://academy.omahti.web.id/",
     codeUrl: "https://github.com/muddglobb/oti_academy2025_dev",
     image: { src: `${IMG}/port-odemy.jpg`, alt: "OmahTI Academy bootcamp platform" },
+    features: [
+      "Login and registration",
+      "Forgot-password flow",
+      "Supported 100+ active bootcamp users",
+    ],
     featured: true,
   },
   {
     slug: "satunama",
+    category: "Web Development",
     title: "Satunama.id Web",
     role: "Front-End Developer",
     duration: "2024",
@@ -355,6 +392,11 @@ export const projects: readonly Project[] = [
     liveUrl: "https://diayuunr.github.io/satunama.id/",
     codeUrl: "https://github.com/diayuunr/satunama.id",
     image: { src: `${IMG}/port-satunama.png`, alt: "Satunama.id business website" },
+    features: [
+      "First website, built with vanilla HTML/CSS/JS",
+      "Made for a family business",
+      "Grew their online presence",
+    ],
     featured: false,
   },
 ];
