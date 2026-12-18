@@ -36,6 +36,12 @@ export const DeskCanvas = dynamic(() => import("./DeskStage"), {
   loading: () => <SceneFallback label="Setting up the desk…" />,
 });
 
+/** Home Gallery CTA: full-screen 3D grand double doors diorama. */
+export const DoorsCanvas = dynamic(() => import("./DoorsStage"), {
+  ssr: false,
+  loading: () => <SceneFallback label="Preparing the gallery doors…" />,
+});
+
 /** Projects page: interactive 3D curved WebGL gallery. */
 export const GalleryCanvas = dynamic(() => import("./GalleryStage"), {
   ssr: false,
@@ -52,6 +58,7 @@ export { SceneFallback };
 export type { SceneCanvasProps } from "./SceneCanvas";
 export type { HeroStageProps } from "./HeroStage";
 export type { DeskStageProps } from "./DeskStage";
+export type { DoorsStageProps } from "./DoorsStage";
 export type { GalleryStageProps } from "./GalleryStage";
 export type { GalleryGesture } from "./GalleryScene";
 export type { Insets } from "./StudioDesk";
