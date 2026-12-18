@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ContactShadows, RoundedBox, Sparkles } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import type { Insets } from "./StudioDesk";
 
 export interface GalleryDoorsSceneProps {
   /** True while hovering either the 3D doors or the "Open the doors" CTA button. */
@@ -13,9 +14,13 @@ export interface GalleryDoorsSceneProps {
   isDesktop: boolean;
   reducedMotion?: boolean;
   quality?: "low" | "high";
+  /** Screen space (CSS px) covered by HTML overlays so the doors frame in the free area. */
+  insets?: Insets;
   onHoverChange: (hovered: boolean) => void;
   onEnter: () => void;
 }
+
+const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 const FLOOR_Y = -1.65;
 const DOOR_H = 3.25;
@@ -24,9 +29,44 @@ const LEAF_W = 1.26;
 const DOOR_TOP_Y = FLOOR_Y + DOOR_H;
 const DOOR_MID_Y = FLOOR_Y + DOOR_H / 2;
 
+/** Framing bounds of the doorway diorama, with breathing room around the surround & carpet. */
+const DOOR_FRAME = {
+  targetY: 0.5,
+  halfWidth: 2.85,
+  halfHeight: 2.7,
+} as const;
+
 /**
- * Full-screen 3D Grand Double Doors diorama styled to match the warm sunlit corridor
- * inside /projects and the immersive architectural framing of AboutSection.
+ * Generates a vertical alpha mask so the velvet carpet runner dissolves smoothly
+ * into the dark studio floor at its front and back edges instead of ending sharply.
+ */
+function createCarpetAlphaTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  grad.addColorStop(0.0, "#000000");
+  grad.addColorStop(0.14, "#ffffff");
+  grad.addColorStop(0.56, "#ffffff");
+  grad.addColorStop(0.84, "#555555");
+  grad.addColorStop(1.0, "#000000");
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Full-screen 3D Grand Double Doors diorama styled to blend seamlessly into the
+ * dark warm studio background (matching Hero & AboutSection) while framing the
+ * doorway cleanly in the free viewport area away from editorial copy.
  */
 export default function GalleryDoorsScene({
   hovered,
@@ -34,6 +74,7 @@ export default function GalleryDoorsScene({
   isDesktop,
   reducedMotion = false,
   quality = "high",
+  insets = NO_INSETS,
   onHoverChange,
   onEnter,
 }: GalleryDoorsSceneProps) {
@@ -44,9 +85,16 @@ export default function GalleryDoorsScene({
 
   const [meshHover, setMeshHover] = useState(false);
   const pointerNdc = useRef({ x: 0, y: 0 });
+  const viewOffset = useRef({ x: 0, y: 0 });
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const { width, height } = useThree((s) => s.size);
 
   const isActiveHover = hovered || meshHover;
+  const { top, right, bottom, left } = insets;
+
+  const carpetAlphaMap = useMemo(() => createCarpetAlphaTexture(), []);
+  useEffect(() => () => carpetAlphaMap?.dispose(), [carpetAlphaMap]);
+  useEffect(() => () => camera.clearViewOffset(), [camera]);
 
   // Global cursor parallax for subtle architectural 3D depth
   useEffect(() => {
@@ -82,13 +130,23 @@ export default function GalleryDoorsScene({
       spillLightRef.current.intensity = THREE.MathUtils.lerp(spillLightRef.current.intensity, targetIntensity, Math.min(1, dt * 6));
     }
 
-    // 3. Framing & subtle parallax + cinematic walk-in glide on open
-    const baseCamX = isDesktop ? 1.45 : 0;
-    const baseCamY = isDesktop ? 0.35 : 0.1;
-    const baseCamZ = isDesktop ? 7.2 : 8.8;
+    // 3. Overlay-aware framing: fit doorway cleanly inside the free area left by editorial copy
+    let baseCamZ = isDesktop ? 9.4 : 10.6;
+    if (width > 0 && height > 0) {
+      const freeW = Math.max(width * 0.38, width - left - right);
+      const freeH = Math.max(height * 0.36, height - top - bottom);
+      const freeAspect = freeW / freeH;
+      const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const tanV = tanHalfFov * (freeH / height);
+      const fitZ = Math.max(DOOR_FRAME.halfHeight / tanV, DOOR_FRAME.halfWidth / (tanV * freeAspect));
+      baseCamZ = THREE.MathUtils.clamp(fitZ, 8.2, 16.5);
+    }
 
-    const targetCamX = opening ? 0 : baseCamX + pointerNdc.current.x * 0.38 * motion;
-    const targetCamY = opening ? 0.15 : baseCamY + pointerNdc.current.y * 0.22 * motion;
+    const baseCamX = isDesktop ? 0.35 : 0;
+    const baseCamY = isDesktop ? 0.55 : 0.45;
+
+    const targetCamX = opening ? 0 : baseCamX + pointerNdc.current.x * 0.26 * motion;
+    const targetCamY = opening ? 0.15 : baseCamY + pointerNdc.current.y * 0.16 * motion;
     const targetCamZ = opening ? 2.8 : baseCamZ;
 
     const camLerp = Math.min(1, dt * (opening ? 3.8 : 4.2));
@@ -96,9 +154,19 @@ export default function GalleryDoorsScene({
     camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, camLerp);
     camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, camLerp);
 
-    const lookX = opening ? 0 : isDesktop ? 0.85 : 0;
-    const lookY = opening ? 0.1 : isDesktop ? 0.15 : -0.75;
-    camera.lookAt(lookX, lookY, 0);
+    const lookY = opening ? 0.1 : DOOR_FRAME.targetY;
+    camera.lookAt(0, lookY, 0);
+
+    // Slide the projection window into the free area (matching StudioDesk's CameraRig);
+    // return cleanly to center when stepping through the doors.
+    const targetOffsetX = opening ? 0 : (right - left) / 2;
+    const targetOffsetY = opening ? 0 : (bottom - top) / 2;
+    const offsetDamp = reducedMotion ? 50 : opening ? 5 : 4.5;
+    viewOffset.current.x = THREE.MathUtils.damp(viewOffset.current.x, targetOffsetX, offsetDamp, dt);
+    viewOffset.current.y = THREE.MathUtils.damp(viewOffset.current.y, targetOffsetY, offsetDamp, dt);
+    if (width > 0 && height > 0) {
+      camera.setViewOffset(width, height, viewOffset.current.x, viewOffset.current.y, width, height);
+    }
   });
 
   const handleOver = (e: ThreeEvent<PointerEvent>) => {
@@ -136,31 +204,45 @@ export default function GalleryDoorsScene({
 
       <group
         ref={dioramaRef}
-        position={[0, isDesktop ? 0.05 : 0.45, 0]}
-        rotation={[0, isDesktop ? 0.22 : 0, 0]}
+        position={[0, 0, 0]}
+        rotation={[0, isDesktop ? 0.18 : 0, 0]}
       >
         {/* Soft grounded contact shadow on the dark studio floor */}
         <ContactShadows
-          position={[0, FLOOR_Y + 0.012, 1.2]}
-          opacity={0.5}
-          scale={11}
-          blur={2.5}
+          position={[0, FLOOR_Y + 0.012, 0.9]}
+          opacity={0.45}
+          scale={10}
+          blur={2.8}
           far={4}
           resolution={256}
           color="#0d0806"
           frames={reducedMotion ? 1 : Infinity}
         />
 
-        {/* Red velvet carpet rolling out from the grand doorway toward the visitor */}
-        <group position={[0, FLOOR_Y + 0.015, 0.35]}>
+        {/* Red velvet carpet rolling out from the grand doorway, softly fading into the studio floor */}
+        <group position={[0, FLOOR_Y + 0.015, 0.25]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[2.55, 6.6]} />
-            <meshStandardMaterial color="#a6242d" roughness={0.93} metalness={0} />
+            <planeGeometry args={[2.55, 6.2]} />
+            <meshStandardMaterial
+              color="#9a262e"
+              roughness={0.93}
+              metalness={0}
+              transparent
+              alphaMap={carpetAlphaMap ?? undefined}
+              depthWrite={false}
+            />
           </mesh>
           {[-1.2, 1.2].map((x) => (
             <mesh key={x} position={[x, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <planeGeometry args={[0.065, 6.6]} />
-              <meshStandardMaterial color="#d8a654" roughness={0.52} metalness={0.35} />
+              <planeGeometry args={[0.065, 6.2]} />
+              <meshStandardMaterial
+                color="#d8a654"
+                roughness={0.52}
+                metalness={0.35}
+                transparent
+                alphaMap={carpetAlphaMap ?? undefined}
+                depthWrite={false}
+              />
             </mesh>
           ))}
         </group>
@@ -201,49 +283,49 @@ export default function GalleryDoorsScene({
           </mesh>
         </group>
 
-        {/* Ivory architectural entrance surround + arched glowing transom */}
+        {/* Warm dark studio architectural entrance surround + arched glowing transom */}
         <group>
           {([-1, 1] as const).map((side) => (
             <group key={side}>
-              {/* Outer ivory pier */}
+              {/* Outer dark studio pier blending naturally into the charcoal room */}
               <RoundedBox
-                args={[1.05, 4.45, 0.36]}
-                radius={0.03}
+                args={[0.92, 4.45, 0.36]}
+                radius={0.04}
                 smoothness={3}
-                position={[side * (OPENING_HALF_W + 0.52), FLOOR_Y + 2.225, 0]}
+                position={[side * (OPENING_HALF_W + 0.46), FLOOR_Y + 2.225, 0]}
               >
-                <meshStandardMaterial color="#f6efe3" roughness={0.88} />
+                <meshStandardMaterial color="#2f231d" roughness={0.92} />
               </RoundedBox>
-              {/* Fluted jamb column */}
+              {/* Fluted warm walnut jamb column */}
               <RoundedBox
                 args={[0.24, 4.48, 0.44]}
                 radius={0.025}
                 smoothness={3}
                 position={[side * (OPENING_HALF_W + 0.1), FLOOR_Y + 2.24, 0.04]}
               >
-                <meshStandardMaterial color="#fffaf2" roughness={0.84} />
+                <meshStandardMaterial color="#46342a" roughness={0.86} />
               </RoundedBox>
-              {/* Warm honey-oak baseboard */}
-              <mesh position={[side * (OPENING_HALF_W + 0.52), FLOOR_Y + 0.16, 0.2]}>
-                <boxGeometry args={[1.08, 0.32, 0.08]} />
-                <meshStandardMaterial color="#c48d59" roughness={0.76} />
+              {/* Warm oak baseboard */}
+              <mesh position={[side * (OPENING_HALF_W + 0.46), FLOOR_Y + 0.16, 0.2]}>
+                <boxGeometry args={[0.95, 0.32, 0.08]} />
+                <meshStandardMaterial color="#6f4b32" roughness={0.8} />
               </mesh>
             </group>
           ))}
 
-          {/* Top ivory entablature header */}
+          {/* Top dark studio entablature header */}
           <RoundedBox
-            args={[OPENING_HALF_W * 2 + 2.1, 1.32, 0.36]}
-            radius={0.03}
+            args={[OPENING_HALF_W * 2 + 1.84, 1.32, 0.36]}
+            radius={0.04}
             smoothness={3}
             position={[0, DOOR_TOP_Y + 0.66, 0]}
           >
-            <meshStandardMaterial color="#f6efe3" roughness={0.88} />
+            <meshStandardMaterial color="#2f231d" roughness={0.92} />
           </RoundedBox>
 
-          {/* Horizontal honey-oak door lintel */}
+          {/* Horizontal warm oak door lintel */}
           <RoundedBox args={[OPENING_HALF_W * 2 + 0.52, 0.16, 0.46]} radius={0.02} smoothness={3} position={[0, DOOR_TOP_Y + 0.06, 0.05]}>
-            <meshStandardMaterial color="#c48d59" roughness={0.74} />
+            <meshStandardMaterial color="#8c5c38" roughness={0.76} />
           </RoundedBox>
 
           {/* Glowing sunlit arched transom window above the double doors */}
@@ -256,10 +338,10 @@ export default function GalleryDoorsScene({
               roughness={0.35}
             />
           </mesh>
-          {/* Honey-oak arch molding over the transom */}
+          {/* Warm oak arch molding over the transom */}
           <mesh position={[0, DOOR_TOP_Y + 0.12, 0.21]}>
             <torusGeometry args={[1.1, 0.075, 16, 40, Math.PI]} />
-            <meshStandardMaterial color="#c48d59" roughness={0.74} />
+            <meshStandardMaterial color="#8c5c38" roughness={0.76} />
           </mesh>
         </group>
 

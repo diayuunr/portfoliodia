@@ -142,7 +142,7 @@ export default function ContactFooter() {
     <footer
       id="contact"
       aria-labelledby="contact-title"
-      className="relative isolate overflow-hidden border-t border-border bg-[linear-gradient(180deg,var(--background)_0%,#211913_55%,#1a1410_100%)]"
+      className="relative isolate overflow-hidden bg-[linear-gradient(180deg,var(--background)_0%,#211913_55%,#1a1410_100%)]"
     >
       <div aria-hidden className="lantern-halo absolute left-1/2 top-0 -z-10 h-[30rem] w-[min(48rem,100%)] -translate-x-1/2 opacity-50" />
 

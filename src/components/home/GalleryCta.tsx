@@ -4,27 +4,31 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, DoorOpen } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
-import { DoorsCanvas } from "@/components/three";
+import { DoorsCanvas, type Insets } from "@/components/three";
 import { FILTERS } from "@/components/projects/gallery";
 import { projects } from "@/data/portfolio";
-import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
+import { useMediaQuery, usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 
 const wings = FILTERS.filter((f) => f.id !== "All");
+const NAV_H = 72; // navbar height (h-nav = 4.5rem)
 
 /**
  * Home-page "Gallery" CTA section styled to match AboutSection:
  * the interactive 3D grand double doors diorama fills the full viewport as the
- * background, blended softly into the studio theme with floating editorial copy
- * and synchronized hover-ajar / click-to-open entry into /projects.
+ * background, blended softly into the studio theme and framed cleanly in the
+ * free viewport area away from the floating editorial copy.
  */
 export default function GalleryCta() {
   const router = useRouter();
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const reducedMotion = usePrefersReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
 
   const [near, setNear] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [layout, setLayout] = useState({ w: 0, h: 0, copyLeft: 0, copyTop: 0 });
 
   // Lazy-mount the 3D doors diorama once the section is about a screen away (matching AboutSection).
   useEffect(() => {
@@ -36,6 +40,33 @@ export default function GalleryCta() {
     io.observe(el);
     return () => io.disconnect();
   }, []);
+
+  // Measure the copy overlay so the 3D camera frames the doors cleanly in the free space.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const measure = () => {
+      const s = section.getBoundingClientRect();
+      const c = copyRef.current?.getBoundingClientRect();
+      setLayout({
+        w: s.width,
+        h: s.height,
+        copyLeft: c ? c.left - s.left : s.width,
+        copyTop: c ? c.top - s.top : s.height,
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    [section, copyRef.current].forEach((el) => el && ro.observe(el));
+    return () => ro.disconnect();
+  }, []);
+
+  const insets: Insets =
+    layout.w > 0 && layout.h > 0
+      ? isDesktop
+        ? { top: NAV_H, right: Math.max(0, layout.w - layout.copyLeft + 44), bottom: 0, left: 0 }
+        : { top: NAV_H, right: 0, bottom: Math.max(0, layout.h - layout.copyTop + 20), left: 0 }
+      : { top: NAV_H, right: 0, bottom: 0, left: 0 };
 
   const triggerEnter = useCallback(() => {
     if (opening) return;
@@ -60,6 +91,11 @@ export default function GalleryCta() {
       aria-labelledby="gallery-cta-title"
       className="relative isolate h-[100svh] min-h-[640px] scroll-mt-0 overflow-hidden"
     >
+      {/* Subtle warm lantern halo behind the 3D doors so the scene melts into the studio atmosphere */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <div className="lantern-halo absolute left-1/2 top-[12%] h-[68vmin] w-[68vmin] -translate-x-1/2 rounded-full opacity-55 lg:left-[26%] lg:top-[18%]" />
+      </div>
+
       {/* ---------- Full-screen 3D Grand Double Doors background ---------- */}
       <div className="absolute inset-0">
         {near && (
@@ -67,6 +103,7 @@ export default function GalleryCta() {
             className="absolute inset-0"
             hovered={hovered}
             opening={opening}
+            insets={insets}
             onHoverChange={setHovered}
             onEnter={triggerEnter}
           />
@@ -74,11 +111,12 @@ export default function GalleryCta() {
       </div>
 
       {/* Soft studio fades blending the 3D entrance seamlessly into neighbouring sections */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-linear-to-b from-background to-transparent" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-background via-background/75 to-transparent lg:h-1/4 lg:via-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-linear-to-b from-background via-background/35 to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-background via-background/80 to-transparent lg:h-1/3 lg:via-background/35" />
+      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 hidden w-24 bg-linear-to-r from-background/80 to-transparent lg:block" />
       <div
         aria-hidden
-        className={`pointer-events-none absolute inset-y-0 right-0 hidden w-3/5 bg-linear-to-l from-background/95 via-background/75 to-transparent transition-opacity duration-500 lg:block ${
+        className={`pointer-events-none absolute inset-y-0 right-0 hidden w-3/5 bg-linear-to-l from-background via-background/85 to-transparent transition-opacity duration-500 lg:block ${
           opening ? "opacity-0" : "opacity-100"
         }`}
       />
@@ -98,7 +136,7 @@ export default function GalleryCta() {
         }`}
       >
         <div className="container-editorial flex h-full flex-col justify-end pb-10 pt-[calc(4.5rem+1.5rem)] lg:justify-center lg:pb-0">
-          <div className="pointer-events-auto lg:ml-auto lg:w-[min(44vw,520px)]">
+          <div ref={copyRef} className="pointer-events-auto lg:ml-auto lg:w-[min(44vw,520px)]">
             <p className="eyebrow">Next stop · The gallery</p>
             <h2 id="gallery-cta-title" className="mt-3 font-display text-display-sm text-foreground lg:mt-4 lg:text-display-md">
               Behind these doors, <span className="text-lantern-gradient italic">the work is on display.</span>
