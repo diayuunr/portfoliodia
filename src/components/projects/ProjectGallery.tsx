@@ -46,14 +46,14 @@ export default function ProjectGallery() {
     [jumpTo, safeIndex],
   );
 
-  // Keyboard arrow navigation in 3D mode (paused while the ProjectDrawer dialog is open).
+  // Keyboard corridor walking (W/S or Arrow keys; paused while ProjectDrawer is open).
   useEffect(() => {
     if (mode !== "3d" || open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") {
+      if (e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
         e.preventDefault();
         step(1);
-      } else if (e.key === "ArrowLeft") {
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
         e.preventDefault();
         step(-1);
       }
@@ -181,7 +181,7 @@ export default function ProjectGallery() {
                     </span>
                     <span aria-hidden className="h-1 w-1 rounded-full bg-border" />
                     <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
-                      {activeProject.category} · {projectYear(activeProject)}
+                      {safeIndex % 2 === 0 ? "Left wall" : "Right wall"} · {activeProject.category} · {projectYear(activeProject)}
                     </span>
                     {activeProject.status && (
                       <span className="rounded-full bg-lantern/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-lantern">
@@ -255,7 +255,7 @@ export default function ProjectGallery() {
 
               <p className="mt-2.5 flex items-center justify-center gap-2 text-center font-mono text-[11px] text-muted-foreground/80">
                 <MoveHorizontal className="size-3.5 text-lantern" aria-hidden />
-                Drag or scroll to glide in 3D · Click the centered frame to open notes
+                Scroll, drag, or press W / S / arrows to walk the corridor · Click a frame to inspect
               </p>
             </footer>
           )}

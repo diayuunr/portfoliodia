@@ -80,13 +80,14 @@ export default function GalleryStage({
     return () => el.removeEventListener("wheel", onWheel);
   }, [projects.length]);
 
-  // Pointer drag (desktop mouse + mobile touch swipe) with click-vs-drag guard.
-  const dragOrigin = useRef<{ x: number; startTarget: number; moved: boolean } | null>(null);
+  // Pointer drag (desktop mouse + mobile touch swipe) supporting both vertical & horizontal walking.
+  const dragOrigin = useRef<{ x: number; y: number; startTarget: number; moved: boolean } | null>(null);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     dragOrigin.current = {
       x: e.clientX,
+      y: e.clientY,
       startTarget: scrollRef.current.target,
       moved: false,
     };
@@ -96,7 +97,9 @@ export default function GalleryStage({
     const origin = dragOrigin.current;
     if (!origin) return;
     const dx = e.clientX - origin.x;
-    if (!origin.moved && Math.abs(dx) < 6) return;
+    const dy = e.clientY - origin.y;
+    const dominant = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+    if (!origin.moved && Math.abs(dominant) < 6) return;
 
     if (!origin.moved) {
       origin.moved = true;
@@ -108,9 +111,9 @@ export default function GalleryStage({
       }
     }
 
-    const sensitivity = isMobile ? 210 : 310;
+    const sensitivity = isMobile ? 190 : 280;
     const maxIdx = Math.max(0, projects.length - 1);
-    scrollRef.current.target = Math.max(0, Math.min(maxIdx, origin.startTarget - dx / sensitivity));
+    scrollRef.current.target = Math.max(0, Math.min(maxIdx, origin.startTarget - dominant / sensitivity));
     scrollRef.current.lastInputAt = performance.now();
   };
 
@@ -154,8 +157,8 @@ export default function GalleryStage({
         <SceneCanvas
           shadows={false}
           dpr={isMobile ? [1, 1.5] : [1, 1.75]}
-          camera={{ position: [0, 0.16, 6.4], fov: 38 }}
-          gl={{ antialias: !isMobile, alpha: true, powerPreference: isMobile ? "low-power" : "high-performance" }}
+          camera={{ position: [0.78, 0.24, -1.2], fov: 46 }}
+          gl={{ antialias: !isMobile, alpha: false, powerPreference: isMobile ? "low-power" : "high-performance" }}
         >
           <GalleryScene
             projects={projects}
