@@ -2,15 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import SceneCanvas from "./SceneCanvas";
-import StudioDesk from "./StudioDesk";
+import StudioDesk, { type Insets } from "./StudioDesk";
 import { CHAPTERS, type ChapterId, type DeskView } from "@/components/about/chapters";
 import { useMediaQuery, usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 
 export interface DeskStageProps {
   className?: string;
   view: DeskView;
-  active: ChapterId;
+  /** Open chapter, or null when only the desk is shown. */
+  active: ChapterId | null;
   onSelect: (id: ChapterId) => void;
+  /** Space covered by HTML overlays, so shots are framed in the free area. */
+  insets?: Insets;
 }
 
 /**
@@ -18,7 +21,7 @@ export interface DeskStageProps {
  * the scene positions over each object. Loaded only on the client through
  * `DeskCanvas` in ./index.tsx (next/dynamic, ssr: false).
  */
-export default function DeskStage({ className, view, active, onSelect }: DeskStageProps) {
+export default function DeskStage({ className, view, active, onSelect, insets }: DeskStageProps) {
   const wrapper = useRef<HTMLDivElement>(null);
   const pinRefs = useRef<Partial<Record<ChapterId, HTMLElement | null>>>({});
   const [onScreen, setOnScreen] = useState(true);
@@ -44,7 +47,7 @@ export default function DeskStage({ className, view, active, onSelect }: DeskSta
         gl={{ antialias: !isMobile, alpha: true, powerPreference: isMobile ? "low-power" : "high-performance" }}
         style={{ touchAction: "pan-y" }}
       >
-        <StudioDesk view={view} active={active} onSelect={onSelect} reducedMotion={reducedMotion} pinRefs={pinRefs} />
+        <StudioDesk view={view} active={active} onSelect={onSelect} reducedMotion={reducedMotion} pinRefs={pinRefs} insets={insets} />
       </SceneCanvas>
 
       {/* Numbered pins: positioned every frame by <PinProjector> inside the scene. */}

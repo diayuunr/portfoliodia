@@ -31,13 +31,25 @@ import { experience, profile, skills } from "@/data/portfolio";
  * The camera eases toward the selected object every frame (damped lerp).
  */
 
+/** Screen space (CSS px) covered by HTML overlays; the camera frames shots in what is left. */
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+
 export interface StudioDeskProps {
   view: DeskView;
-  active: ChapterId;
+  /** Chapter whose panel is open, or null when only the desk is shown. */
+  active: ChapterId | null;
   onSelect: (id: ChapterId) => void;
   reducedMotion?: boolean;
   /** DOM pin elements to position over each chapter object, keyed by chapter. */
   pinRefs?: RefObject<Partial<Record<ChapterId, HTMLElement | null>>>;
+  insets?: Insets;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -87,22 +99,25 @@ const SHOTS: Record<ChapterId, { target: [number, number, number]; dir: [number,
   experience: { target: [0.45, 2.62, -1.92], dir: [0.05, 0.08, 1], distance: 2.4, fitAspect: 1.3 },
 };
 
+/** Full-screen section: pull every close-up back so the object sits in context. */
+const SHOT_PULLBACK = 1.45;
+
 const OVERVIEW = { target: new Vector3(0, 1.55, -0.35), dir: new Vector3(0.62, 0.5, 1).normalize(), halfWidth: 3.35, halfHeight: 2.35 };
 
 /* -------------------------------------------------------------------------- */
 /*  Scene                                                                     */
 /* -------------------------------------------------------------------------- */
 
-export default function StudioDesk({ view, active, onSelect, reducedMotion = false, pinRefs }: StudioDeskProps) {
+export default function StudioDesk({ view, active, onSelect, reducedMotion = false, pinRefs, insets = NO_INSETS }: StudioDeskProps) {
   const chapterFor = (object: DeskObjectId) => CHAPTERS.find((c) => c.object === object)!;
   const selectable = (object: DeskObjectId) => {
     const chapter = chapterFor(object);
-    return { onSelect: () => onSelect(chapter.id), active: chapter.id === active && view !== "overview" };
+    return { onSelect: () => onSelect(chapter.id), active: chapter.id === active };
   };
 
   return (
     <>
-      <CameraRig view={view} reducedMotion={reducedMotion} />
+      <CameraRig view={view} reducedMotion={reducedMotion} insets={insets} />
 
       {/* Warm evening light: soft fill, a key from the window side, and the desk lamp. */}
       <ambientLight intensity={0.45} color="#ffe2c4" />
@@ -136,7 +151,7 @@ export default function StudioDesk({ view, active, onSelect, reducedMotion = fal
 /*  Camera                                                                    */
 /* -------------------------------------------------------------------------- */
 
-function CameraRig({ view, reducedMotion }: { view: DeskView; reducedMotion: boolean }) {
+function CameraRig({ view, reducedMotion, insets }: { view: DeskView; reducedMotion: boolean; insets: Insets }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const { width, height } = useThree((s) => s.size);
 
@@ -145,21 +160,28 @@ function CameraRig({ view, reducedMotion }: { view: DeskView; reducedMotion: boo
   const basePos = useRef(new Vector3());
   const lookAt = useRef(new Vector3());
   const parallax = useRef(new Vector3());
+  const offset = useRef({ x: 0, y: 0 });
   const ready = useRef(false);
+  const { top, right, bottom, left } = insets;
 
   // Recompute the shot whenever the view or the canvas shape changes.
   useEffect(() => {
     if (!width || !height) return;
-    const aspect = width / height;
+    // Free area left over by the overlays (never below 40% of the canvas).
+    const freeW = Math.max(width * 0.4, width - left - right);
+    const freeH = Math.max(height * 0.4, height - top - bottom);
+    const aspect = freeW / freeH;
     const tan = Math.tan(MathUtils.degToRad(camera.fov / 2));
+    const tanV = tan * (freeH / height); // vertical half-angle the free area spans
+    const shrink = height / freeH; // pull back so the object fits the free area
 
     if (view === "overview") {
-      const distance = Math.max(OVERVIEW.halfHeight / tan, OVERVIEW.halfWidth / (tan * aspect));
+      const distance = Math.max(OVERVIEW.halfHeight / tanV, OVERVIEW.halfWidth / (tanV * aspect));
       goalTarget.current.copy(OVERVIEW.target);
       goalPos.current.copy(OVERVIEW.dir).multiplyScalar(distance).add(OVERVIEW.target);
     } else {
       const shot = SHOTS[view];
-      const distance = shot.distance * Math.max(1, shot.fitAspect / aspect);
+      const distance = shot.distance * SHOT_PULLBACK * Math.max(1, shot.fitAspect / aspect) * shrink;
       goalTarget.current.set(...shot.target);
       goalPos.current.set(...shot.dir).normalize().multiplyScalar(distance).add(goalTarget.current);
     }
@@ -170,7 +192,7 @@ function CameraRig({ view, reducedMotion }: { view: DeskView; reducedMotion: boo
       lookAt.current.copy(goalTarget.current);
       ready.current = true;
     }
-  }, [view, width, height, camera, reducedMotion]);
+  }, [view, width, height, camera, reducedMotion, top, right, bottom, left]);
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.1);
@@ -186,7 +208,14 @@ function CameraRig({ view, reducedMotion }: { view: DeskView; reducedMotion: boo
 
     camera.position.copy(basePos.current).add(parallax.current);
     camera.lookAt(lookAt.current);
+
+    // Centre the image in the free area by sliding the projection window.
+    offset.current.x = MathUtils.damp(offset.current.x, (right - left) / 2, reducedMotion ? 50 : 4, dt);
+    offset.current.y = MathUtils.damp(offset.current.y, (bottom - top) / 2, reducedMotion ? 50 : 4, dt);
+    if (width && height) camera.setViewOffset(width, height, offset.current.x, offset.current.y, width, height);
   });
+
+  useEffect(() => () => camera.clearViewOffset(), [camera]);
 
   return null;
 }

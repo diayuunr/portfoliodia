@@ -15,7 +15,7 @@ interface NavItem {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Home", href: "/" },
-  { label: "About", href: "/about" },
+  { label: "About", href: "/#about" },
   { label: "Projects", href: "/projects" },
   { label: "Playground", href: "/playground", icon: Gamepad2 },
   { label: "Contact", href: "/#contact" },

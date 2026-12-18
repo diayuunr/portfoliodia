@@ -30,7 +30,7 @@ export const HeroCanvas = dynamic(() => import("./HeroStage"), {
   loading: () => <SceneFallback label="Lighting the lantern…" />,
 });
 
-/** About page: the studio desk diorama with camera shots per chapter. */
+/** About section: the studio desk diorama with camera shots per chapter. */
 export const DeskCanvas = dynamic(() => import("./DeskStage"), {
   ssr: false,
   loading: () => <SceneFallback label="Setting up the desk…" />,
@@ -40,3 +40,4 @@ export { SceneFallback };
 export type { SceneCanvasProps } from "./SceneCanvas";
 export type { HeroStageProps } from "./HeroStage";
 export type { DeskStageProps } from "./DeskStage";
+export type { Insets } from "./StudioDesk";

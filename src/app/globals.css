@@ -193,23 +193,6 @@
     filter: blur(40px);
   }
 
-  /* About page split-screen: one column on mobile; text left + sticky 3D desk right on desktop. */
-  .about-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "header" "stage" "nav" "panel";
-  }
-  @media (min-width: 1024px) {
-    .about-layout {
-      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-      grid-template-rows: auto auto 1fr;
-      grid-template-areas:
-        "header stage"
-        "nav    stage"
-        "panel  stage";
-    }
-  }
-
   /* Subtle film grain for atmosphere; apply to a fixed full-screen div. */
   .grain {
     pointer-events: none;
