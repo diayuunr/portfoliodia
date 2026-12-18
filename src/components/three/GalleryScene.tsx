@@ -11,16 +11,31 @@ import type { Project } from "@/data/portfolio";
 /* -------------------------------------------------------------------------- */
 
 export interface GalleryScrollState {
-  /** Smoothly damped continuous exhibit progress along the corridor (0 .. count - 1). */
+  /** Smoothly damped continuous corridor position (0 .. count - 1). */
   current: number;
-  /** Target exhibit index driven by scroll, drag/swipe, W/S/arrows, or clicks. */
+  /** Target corridor position driven by scroll, W/S/Up/Down, or HUD jumps. */
   target: number;
-  /** Signed walking velocity used for subtle head-bob and artwork sheen. */
+  /** Signed walking velocity used for subtle walking head-bob. */
   velocity: number;
-  /** True while the user is actively dragging. */
+  /** Smoothly damped horizontal look angle (radians, 0 = straight ahead, + = left, - = right). */
+  yaw: number;
+  /** Target horizontal look angle driven by drag or A/D/Left/Right keys. */
+  targetYaw: number;
+  /** Smoothly damped vertical look angle (radians). */
+  pitch: number;
+  /** Target vertical look angle driven by vertical drag. */
+  targetPitch: number;
+  /** True while the user is actively dragging to look around. */
   dragging: boolean;
-  /** Timestamp (performance.now) of the most recent user gesture. */
-  lastInputAt: number;
+  /** Live held keyboard state for smooth continuous first-person walking & looking. */
+  keys: {
+    forward: boolean;
+    backward: boolean;
+    left: boolean;
+    right: boolean;
+  };
+  /** Timestamp (performance.now) of the most recent walking gesture. */
+  lastWalkAt: number;
 }
 
 export interface GallerySceneProps {
@@ -53,7 +68,10 @@ const ART_CENTER_Y = 0.26;
 
 const FIRST_EXHIBIT_Z = -4.2;
 const BAY_STEP = 5.6;
-const SNAP_DELAY_MS = 260;
+const MAX_YAW = 1.38; // ~79 deg left/right to face either wall squarely
+const MAX_PITCH = 0.32; // ~18 deg up/down
+const WALK_KEY_SPEED = 0.85; // bays per second while holding W/S or Up/Down
+const LOOK_KEY_SPEED = 1.65; // radians per second while holding A/D or Left/Right
 
 /** Computes the Z coordinate along the corridor for exhibit `index`. */
 const exhibitZ = (index: number): number => FIRST_EXHIBIT_Z - index * BAY_STEP;
@@ -207,7 +225,6 @@ export default function GalleryScene({
   const count = Math.max(1, projects.length);
   const reportedRef = useRef(activeIndex);
   const pointerNdc = useRef({ x: 0, y: 0 });
-  const lookTarget = useRef(new THREE.Vector3(0, ART_CENTER_Y, FIRST_EXHIBIT_Z));
   const travelerLightRef = useRef<THREE.PointLight>(null);
 
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -218,7 +235,12 @@ export default function GalleryScene({
   const hallLength = startZ - endZ;
   const hallCenterZ = (startZ + endZ) / 2;
 
-  // Global mouse-look parallax so visitors can gently glance around inside the corridor
+  // Use YXZ Euler order for natural first-person yaw (left/right) then pitch (up/down)
+  useEffect(() => {
+    camera.rotation.order = "YXZ";
+  }, [camera]);
+
+  // Subtle natural mouse-peek parallax (only ±8 deg) so the view feels alive without pulling
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
@@ -233,27 +255,49 @@ export default function GalleryScene({
     reportedRef.current = activeIndex;
   }, [activeIndex]);
 
-  // First-person corridor walking loop
+  // First-person corridor walking loop: walk strictly straight down the center (-Z),
+  // look freely left/right (±79 deg) via drag or A/D/Left-Right, and gently straighten while walking.
   useFrame((_state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const s = scrollRef.current;
     const maxIndex = Math.max(0, projects.length - 1);
 
-    s.target = THREE.MathUtils.clamp(s.target, 0, maxIndex);
-
-    // Gentle magnetic snap to the nearest artwork bay after input settles
-    if (!s.dragging && performance.now() - s.lastInputAt > SNAP_DELAY_MS) {
-      const nearest = Math.round(s.target);
-      s.target = THREE.MathUtils.lerp(s.target, nearest, Math.min(1, dt * 5.5));
+    // 1. Continuous held-key walking (W/S or Up/Down) and looking (A/D or Left/Right)
+    const walkKeyDir = (s.keys.forward ? 1 : 0) - (s.keys.backward ? 1 : 0);
+    if (walkKeyDir !== 0) {
+      s.target += walkKeyDir * WALK_KEY_SPEED * dt;
+      s.lastWalkAt = performance.now();
     }
 
+    const lookKeyDir = (s.keys.left ? 1 : 0) - (s.keys.right ? 1 : 0);
+    if (lookKeyDir !== 0) {
+      s.targetYaw += lookKeyDir * LOOK_KEY_SPEED * dt;
+    }
+
+    s.target = THREE.MathUtils.clamp(s.target, 0, maxIndex);
+    s.targetYaw = THREE.MathUtils.clamp(s.targetYaw, -MAX_YAW, MAX_YAW);
+    s.targetPitch = THREE.MathUtils.clamp(s.targetPitch, -MAX_PITCH, MAX_PITCH);
+
+    // 2. Smoothly straighten gaze back toward looking forward while walking (unless actively looking)
+    const isActivelyWalking = walkKeyDir !== 0 || performance.now() - s.lastWalkAt < 180;
+    if (isActivelyWalking && !s.dragging && lookKeyDir === 0) {
+      s.targetYaw = THREE.MathUtils.lerp(s.targetYaw, 0, Math.min(1, dt * 2.2));
+      s.targetPitch = THREE.MathUtils.lerp(s.targetPitch, 0, Math.min(1, dt * 2.2));
+    }
+
+    // 3. Smooth damping for walking position & first-person head rotation
     const prev = s.current;
-    const lerpFactor = reducedMotion ? 1 : Math.min(1, dt * 7.2);
-    s.current = THREE.MathUtils.lerp(s.current, s.target, lerpFactor);
+    const posLerp = reducedMotion ? 1 : Math.min(1, dt * 7.5);
+    const lookLerp = reducedMotion ? 1 : Math.min(1, dt * 10);
+
+    s.current = THREE.MathUtils.lerp(s.current, s.target, posLerp);
     if (Math.abs(s.target - s.current) < 0.0004) s.current = s.target;
 
+    s.yaw = THREE.MathUtils.lerp(s.yaw, s.targetYaw, lookLerp);
+    s.pitch = THREE.MathUtils.lerp(s.pitch, s.targetPitch, lookLerp);
+
     const rawVel = dt > 0 ? (s.current - prev) / dt : 0;
-    s.velocity = reducedMotion ? 0 : THREE.MathUtils.lerp(s.velocity, rawVel, Math.min(1, dt * 8));
+    s.velocity = reducedMotion ? 0 : THREE.MathUtils.lerp(s.velocity, rawVel, Math.min(1, dt * 9));
 
     const rounded = THREE.MathUtils.clamp(Math.round(s.current), 0, maxIndex);
     if (rounded !== reportedRef.current) {
@@ -261,40 +305,28 @@ export default function GalleryScene({
       onActiveChange(rounded);
     }
 
-    // Smoothly weave slightly opposite the active wall and look toward each artwork
+    // 4. Straight-center corridor camera position + subtle walking head-bob
     const aspect = width > 0 && height > 0 ? width / height : 1.6;
-    const isNarrow = aspect < 0.9;
     const motion = reducedMotion ? 0 : 1;
-
-    // -1 at even indices (Left wall), +1 at odd indices (Right wall)
-    const wallWave = -Math.cos(s.current * Math.PI);
     const activeZ = FIRST_EXHIBIT_Z - s.current * BAY_STEP;
+    const zStandBack = aspect < 0.9 ? 3.35 : 2.85;
+    const walkBob = Math.sin(s.current * Math.PI * 4) * Math.min(0.05, Math.abs(s.velocity) * 0.035) * motion;
 
-    const zStandBack = isNarrow ? 3.55 : 3.0;
-    const xWeave = isNarrow ? 1.05 : 0.78;
-    const walkBob = Math.sin(s.current * Math.PI * 4) * Math.min(0.055, Math.abs(s.velocity) * 0.035) * motion;
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, 0, Math.min(1, dt * 6));
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0.24 + walkBob, Math.min(1, dt * 8));
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, activeZ + zStandBack, Math.min(1, dt * 8));
 
-    const desiredCamX = -wallWave * xWeave + pointerNdc.current.x * 0.24 * motion;
-    const desiredCamY = 0.24 + walkBob + pointerNdc.current.y * 0.14 * motion;
-    const desiredCamZ = activeZ + zStandBack;
+    // Apply free first-person yaw/pitch + gentle cursor peek (always level horizon)
+    const peekYaw = -pointerNdc.current.x * 0.14 * motion;
+    const peekPitch = pointerNdc.current.y * 0.07 * motion;
 
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, desiredCamX, Math.min(1, dt * 5));
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, desiredCamY, Math.min(1, dt * 6));
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, desiredCamZ, Math.min(1, dt * 7));
+    camera.rotation.y = THREE.MathUtils.clamp(s.yaw + peekYaw, -MAX_YAW - 0.1, MAX_YAW + 0.1);
+    camera.rotation.x = THREE.MathUtils.clamp(s.pitch + peekPitch, -MAX_PITCH - 0.05, MAX_PITCH + 0.05);
+    camera.rotation.z = 0;
 
-    // Gently turn gaze toward the active wall exhibit while keeping the corridor perspective alive
-    const desiredLookX = wallWave * (isNarrow ? 2.55 : 2.1) + pointerNdc.current.x * 0.55 * motion;
-    const desiredLookY = ART_CENTER_Y + pointerNdc.current.y * 0.25 * motion;
-    const desiredLookZ = activeZ - 1.15;
-
-    lookTarget.current.x = THREE.MathUtils.lerp(lookTarget.current.x, desiredLookX, Math.min(1, dt * 5));
-    lookTarget.current.y = THREE.MathUtils.lerp(lookTarget.current.y, desiredLookY, Math.min(1, dt * 5));
-    lookTarget.current.z = THREE.MathUtils.lerp(lookTarget.current.z, desiredLookZ, Math.min(1, dt * 6));
-    camera.lookAt(lookTarget.current);
-
-    // Soft warm lantern light travels with the visitor down the corridor
+    // Warm lantern light travels smoothly with the visitor down the corridor
     if (travelerLightRef.current) {
-      travelerLightRef.current.position.set(camera.position.x * 0.4, 2.0, camera.position.z - 2.2);
+      travelerLightRef.current.position.set(0, 2.0, camera.position.z - 2.4);
     }
   });
 
@@ -554,7 +586,10 @@ function CorridorArtwork({
     e.stopPropagation();
     if (scrollRef.current.dragging) return;
     const dist = Math.abs(index - scrollRef.current.current);
-    if (dist > 0.4) {
+    if (dist > 0.75) {
+      // Walk up beside this painting and turn head gently toward its wall
+      scrollRef.current.targetYaw = side === -1 ? 0.92 : -0.92;
+      scrollRef.current.targetPitch = 0;
       onFocusIndex(index);
     } else {
       onSelectProject(project);

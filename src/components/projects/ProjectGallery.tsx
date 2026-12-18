@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Box, LayoutGrid, MoveHorizontal } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { GalleryCanvas } from "@/components/three";
 import type { Project } from "@/data/portfolio";
 import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
@@ -46,22 +46,6 @@ export default function ProjectGallery() {
     [jumpTo, safeIndex],
   );
 
-  // Keyboard corridor walking (W/S or Arrow keys; paused while ProjectDrawer is open).
-  useEffect(() => {
-    if (mode !== "3d" || open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
-        e.preventDefault();
-        step(1);
-      } else if (e.key === "ArrowLeft" || e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
-        e.preventDefault();
-        step(-1);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, open, step]);
-
   const chooseFilter = (next: Filter) => {
     if (next === filter) return;
     setFilter(next);
@@ -99,6 +83,7 @@ export default function ProjectGallery() {
               projects={items}
               activeIndex={safeIndex}
               jumpToken={jumpToken}
+              paused={Boolean(open)}
               onActiveChange={setActiveIndex}
               onSelectProject={setOpen}
               onWebglError={handleWebglFallback}
@@ -255,7 +240,7 @@ export default function ProjectGallery() {
 
               <p className="mt-2.5 flex items-center justify-center gap-2 text-center font-mono text-[11px] text-muted-foreground/80">
                 <MoveHorizontal className="size-3.5 text-lantern" aria-hidden />
-                Scroll, drag, or press W / S / arrows to walk the corridor · Click a frame to inspect
+                Scroll or W / S to walk straight · Drag or A / D to look left &amp; right · Click any frame for notes
               </p>
             </footer>
           )}

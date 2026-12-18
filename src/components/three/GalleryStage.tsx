@@ -11,6 +11,8 @@ export interface GalleryStageProps {
   activeIndex: number;
   /** Monotonic counter bumped whenever external UI (arrows, dots, filters) commands a jump. */
   jumpToken: number;
+  /** Pauses keyboard walking/looking while the project detail drawer is open. */
+  paused?: boolean;
   className?: string;
   onActiveChange: (index: number) => void;
   onSelectProject: (project: Project) => void;
@@ -18,17 +20,20 @@ export interface GalleryStageProps {
   onWebglError?: () => void;
 }
 
+const MAX_YAW = 1.38;
+const MAX_PITCH = 0.32;
+
 /**
- * Full-bleed interactive 3D gallery stage.
- *
- * Bridges pointer drag, touch swipe, and mouse/trackpad wheel gestures directly
- * into a ref-backed momentum state (`GalleryScrollState`) so Three.js animates
- * at 60 FPS with zero per-frame React re-renders.
+ * Full-bleed interactive 3D corridor stage with natural first-person controls:
+ * - Scroll wheel / trackpad or W / S / ↑ / ↓: walk straight forward & backward down the hall
+ * - Click-drag / touch-drag or A / D / ← / →: look left & right (±79°) and up/down (±18°)
+ * - Double-click: smoothly re-center gaze straight ahead down the corridor
  */
 export default function GalleryStage({
   projects,
   activeIndex,
   jumpToken,
+  paused = false,
   className,
   onActiveChange,
   onSelectProject,
@@ -42,19 +47,30 @@ export default function GalleryStage({
     current: activeIndex,
     target: activeIndex,
     velocity: 0,
+    yaw: 0,
+    targetYaw: 0,
+    pitch: 0,
+    targetPitch: 0,
     dragging: false,
-    lastInputAt: 0,
+    keys: { forward: false, backward: false, left: false, right: false },
+    lastWalkAt: 0,
   });
 
-  // Sync external commands (Prev/Next buttons, dots, keyboard arrows, category filter change).
-  useEffect(() => {
-    const s = scrollRef.current;
-    const clamped = Math.max(0, Math.min(projects.length - 1, activeIndex));
-    s.target = clamped;
-    s.lastInputAt = performance.now();
-  }, [activeIndex, jumpToken, projects.length]);
+  const activeIndexRef = useRef(activeIndex);
+  activeIndexRef.current = activeIndex;
 
-  // Reset immediately when project list shrinks below current position (e.g. filter switch).
+  // Sync ONLY explicit external HUD commands (Prev/Next buttons, dots, category filter switch)
+  useEffect(() => {
+    if (jumpToken === 0) return;
+    const s = scrollRef.current;
+    const clamped = Math.max(0, Math.min(projects.length - 1, activeIndexRef.current));
+    s.target = clamped;
+    s.targetYaw = 0;
+    s.targetPitch = 0;
+    s.lastWalkAt = performance.now();
+  }, [jumpToken, projects.length]);
+
+  // Clamp position if project list shrinks after switching categories
   useEffect(() => {
     const maxIdx = Math.max(0, projects.length - 1);
     const s = scrollRef.current;
@@ -62,33 +78,95 @@ export default function GalleryStage({
     if (s.target > maxIdx) s.target = maxIdx;
   }, [projects.length]);
 
-  // Wheel / trackpad scrolling (vertical OR horizontal) glides the 3D gallery track smoothly.
+  // Wheel / trackpad scrolling walks straight forward & backward down the corridor
   useEffect(() => {
     const el = wrapperRef.current;
     if (!el) return;
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const dominant = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      const step = dominant * 0.0024;
+      const step = e.deltaY * 0.0022;
       const s = scrollRef.current;
       s.target = Math.max(0, Math.min(projects.length - 1, s.target + step));
-      s.lastInputAt = performance.now();
+      s.lastWalkAt = performance.now();
     };
 
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, [projects.length]);
 
-  // Pointer drag (desktop mouse + mobile touch swipe) supporting both vertical & horizontal walking.
-  const dragOrigin = useRef<{ x: number; y: number; startTarget: number; moved: boolean } | null>(null);
+  // Smooth continuous keyboard walking (W/S/↑/↓) & head-turning (A/D/←/→)
+  useEffect(() => {
+    const keys = scrollRef.current.keys;
+    if (paused) {
+      keys.forward = keys.backward = keys.left = keys.right = false;
+      return;
+    }
+
+    const setKey = (key: string, pressed: boolean): boolean => {
+      switch (key) {
+        case "w":
+        case "W":
+        case "ArrowUp":
+          keys.forward = pressed;
+          return true;
+        case "s":
+        case "S":
+        case "ArrowDown":
+          keys.backward = pressed;
+          return true;
+        case "a":
+        case "A":
+        case "ArrowLeft":
+          keys.left = pressed;
+          return true;
+        case "d":
+        case "D":
+        case "ArrowRight":
+          keys.right = pressed;
+          return true;
+        default:
+          return false;
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (setKey(e.key, true)) e.preventDefault();
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      setKey(e.key, false);
+    };
+    const onBlur = () => {
+      keys.forward = keys.backward = keys.left = keys.right = false;
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      onBlur();
+    };
+  }, [paused]);
+
+  // Pointer drag (desktop mouse + mobile touch) turns your head freely left/right & up/down
+  const dragOrigin = useRef<{
+    x: number;
+    y: number;
+    startYaw: number;
+    startPitch: number;
+    moved: boolean;
+  } | null>(null);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     dragOrigin.current = {
       x: e.clientX,
       y: e.clientY,
-      startTarget: scrollRef.current.target,
+      startYaw: scrollRef.current.targetYaw,
+      startPitch: scrollRef.current.targetPitch,
       moved: false,
     };
   };
@@ -98,8 +176,7 @@ export default function GalleryStage({
     if (!origin) return;
     const dx = e.clientX - origin.x;
     const dy = e.clientY - origin.y;
-    const dominant = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
-    if (!origin.moved && Math.abs(dominant) < 6) return;
+    if (!origin.moved && Math.hypot(dx, dy) < 5) return;
 
     if (!origin.moved) {
       origin.moved = true;
@@ -107,14 +184,14 @@ export default function GalleryStage({
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {
-        // Ignore if pointer capture is unavailable for this input type
+        // Ignore if pointer capture is unavailable
       }
     }
 
-    const sensitivity = isMobile ? 190 : 280;
-    const maxIdx = Math.max(0, projects.length - 1);
-    scrollRef.current.target = Math.max(0, Math.min(maxIdx, origin.startTarget - dominant / sensitivity));
-    scrollRef.current.lastInputAt = performance.now();
+    const yawSens = isMobile ? 0.0052 : 0.0038;
+    const pitchSens = isMobile ? 0.003 : 0.0022;
+    scrollRef.current.targetYaw = Math.max(-MAX_YAW, Math.min(MAX_YAW, origin.startYaw + dx * yawSens));
+    scrollRef.current.targetPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, origin.startPitch + dy * pitchSens));
   };
 
   const endDrag = (e: PointerEvent<HTMLDivElement>) => {
@@ -124,8 +201,6 @@ export default function GalleryStage({
     const wasDragging = dragOrigin.current?.moved ?? false;
     dragOrigin.current = null;
     if (wasDragging) {
-      scrollRef.current.lastInputAt = performance.now();
-      // Keep `dragging` true briefly so the trailing pointer-up click does not open a drawer
       window.setTimeout(() => {
         scrollRef.current.dragging = false;
       }, 45);
@@ -137,7 +212,6 @@ export default function GalleryStage({
   const handleFocusIndex = useCallback(
     (index: number) => {
       scrollRef.current.target = index;
-      scrollRef.current.lastInputAt = performance.now();
       onActiveChange(index);
     },
     [onActiveChange],
@@ -151,13 +225,17 @@ export default function GalleryStage({
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        onDoubleClick={() => {
+          scrollRef.current.targetYaw = 0;
+          scrollRef.current.targetPitch = 0;
+        }}
         className={`select-none cursor-grab active:cursor-grabbing ${className ?? ""}`}
         style={{ touchAction: "none" }}
       >
         <SceneCanvas
           shadows={false}
           dpr={isMobile ? [1, 1.5] : [1, 1.75]}
-          camera={{ position: [0.78, 0.24, -1.2], fov: 46 }}
+          camera={{ position: [0, 0.24, -1.35], fov: 50 }}
           gl={{ antialias: !isMobile, alpha: false, powerPreference: isMobile ? "low-power" : "high-performance" }}
         >
           <GalleryScene
