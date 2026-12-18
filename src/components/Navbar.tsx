@@ -76,6 +76,9 @@ export default function Navbar() {
     }
   };
 
+  // The playground is full-screen with its own "Exit to Portfolio" button.
+  if (pathname === "/playground" || pathname.startsWith("/playground/")) return null;
+
   const isProjectsRoute = pathname === "/projects" || pathname.startsWith("/projects/");
 
   return (

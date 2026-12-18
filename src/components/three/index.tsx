@@ -42,6 +42,12 @@ export const GalleryCanvas = dynamic(() => import("./GalleryStage"), {
   loading: () => <SceneFallback label="Hanging the exhibition…" />,
 });
 
+/** Playground page: the floating-island mini-game. Only /playground imports this. */
+export const PlaygroundCanvas = dynamic(() => import("./PlaygroundStage"), {
+  ssr: false,
+  loading: () => <SceneFallback label="Raising the island…" />,
+});
+
 export { SceneFallback };
 export type { SceneCanvasProps } from "./SceneCanvas";
 export type { HeroStageProps } from "./HeroStage";
@@ -49,3 +55,5 @@ export type { DeskStageProps } from "./DeskStage";
 export type { GalleryStageProps } from "./GalleryStage";
 export type { GalleryGesture } from "./GalleryScene";
 export type { Insets } from "./StudioDesk";
+export type { PlaygroundStageProps } from "./PlaygroundStage";
+export type { PlayInput, PlayerState } from "./PlaygroundWorld";
