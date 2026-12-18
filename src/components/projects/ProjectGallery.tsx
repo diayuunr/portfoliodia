@@ -12,6 +12,7 @@ import {
   ChevronDown,
   DoorOpen,
   LayoutGrid,
+  MousePointerClick,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GalleryCanvas, type GalleryGesture } from "@/components/three";
@@ -139,6 +140,8 @@ export default function ProjectGallery() {
   const [jumpToken, setJumpToken] = useState(0);
   const [open, setOpen] = useState<Project | null>(null);
   const [mobileWalkDir, setMobileWalkDir] = useState<-1 | 0 | 1>(0);
+  const [lookingAtWall, setLookingAtWall] = useState(false);
+  const [hasClickedProject, setHasClickedProject] = useState(false);
 
   // Track all 4 corridor movements before automatically hiding the center-screen guidance
   const [doneGestures, setDoneGestures] = useState<Record<GalleryGesture, boolean>>({
@@ -185,10 +188,15 @@ export default function ProjectGallery() {
     setJumpToken((n) => n + 1);
   };
 
+  const handleSelectProject = useCallback((project: Project) => {
+    setHasClickedProject(true);
+    setOpen(project);
+  }, []);
   const closeDrawer = useCallback(() => setOpen(null), []);
   const handleEnter = useCallback(() => setEntered(true), []);
   const handleExitLoop = useCallback(() => {
     setMobileWalkDir(0);
+    setLookingAtWall(false);
     setLoopFlash(true);
     setEntered(false);
     setActiveIndex(0);
@@ -226,8 +234,9 @@ export default function ProjectGallery() {
               onEnter={handleEnter}
               onExitLoop={handleExitLoop}
               onGestureDone={handleGestureDone}
+              onSideLookChange={setLookingAtWall}
               onActiveChange={setActiveIndex}
-              onSelectProject={setOpen}
+              onSelectProject={handleSelectProject}
               onWebglError={handleWebglFallback}
             />
           </div>
@@ -240,12 +249,12 @@ export default function ProjectGallery() {
             }`}
           />
 
-          {/* ---------------- Unified dark rounded top bar (compact & mobile-friendly) ---------------- */}
+          {/* ---------------- Unified dark rounded top bar (desktop pills + mobile dropdown) ---------------- */}
           <header className="container-editorial pointer-events-none relative z-20 pt-3 sm:pt-4">
             <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-2xl border border-white/12 bg-[#161210]/92 px-3.5 py-2.5 shadow-lifted backdrop-blur-md sm:gap-4 sm:px-5 sm:py-3">
               <div className="min-w-0">
                 <p className="eyebrow text-[10px] sm:text-[11px]">
-                  Selected works · {items.length} on view
+                  Selected works<span className="hidden sm:inline"> · {items.length} on view</span>
                 </p>
                 <h1 id="gallery-title" className="truncate font-display text-lg text-foreground sm:text-2xl">
                   The <span className="text-lantern-gradient italic">gallery</span>
@@ -253,7 +262,34 @@ export default function ProjectGallery() {
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-                <CategoryDropdown value={filter} onChange={chooseFilter} />
+                {/* Desktop: side-by-side category filter pills */}
+                <div
+                  role="group"
+                  aria-label="Filter by category"
+                  className="hidden items-center gap-1.5 lg:flex"
+                >
+                  {FILTERS.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      aria-pressed={filter === f.id}
+                      onClick={() => chooseFilter(f.id)}
+                      className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                        filter === f.id
+                          ? "border-lantern bg-lantern text-primary-foreground shadow-soft"
+                          : "border-white/15 bg-white/5 text-foreground/85 hover:border-lantern/60 hover:bg-white/10 hover:text-foreground"
+                      }`}
+                    >
+                      {f.id}
+                      <span className="ml-1.5 font-mono text-[11px] opacity-70">{f.count}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Mobile & tablet: compact dark category dropdown */}
+                <div className="lg:hidden">
+                  <CategoryDropdown value={filter} onChange={chooseFilter} />
+                </div>
 
                 {/* 3D / Classic Wall view toggle */}
                 <div
@@ -284,13 +320,13 @@ export default function ProjectGallery() {
             </div>
           </header>
 
-          {/* ---------------- Center-screen interactive movement guidance ---------------- */}
-          <div className="pointer-events-none relative z-10 flex flex-1 items-center justify-center px-4">
+          {/* ---------------- Center-screen interactive guidance & contextual click tip ---------------- */}
+          <div className="pointer-events-none relative z-10 flex flex-1 flex-col items-center justify-center gap-2.5 px-4">
             {entered && !guidanceDismissed && (
               <div
                 role="status"
                 aria-live="polite"
-                className={`w-full max-w-[320px] rounded-2xl border border-white/15 bg-[#161210]/82 px-4 py-3.5 text-foreground shadow-lifted backdrop-blur-md transition-all duration-500 sm:max-w-[370px] sm:px-5 sm:py-4 ${
+                className={`w-full max-w-[330px] rounded-2xl border border-white/15 bg-[#161210]/84 px-4 py-3.5 text-foreground shadow-lifted backdrop-blur-md transition-all duration-500 sm:max-w-[390px] sm:px-5 sm:py-4 ${
                   allGesturesDone ? "scale-95 border-lantern/60 opacity-0" : "scale-100 opacity-100"
                 }`}
               >
@@ -302,6 +338,10 @@ export default function ProjectGallery() {
                     {completedCount} / {GESTURE_ITEMS.length}
                   </span>
                 </div>
+
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Drag anywhere on screen to look left &amp; right freely. Click any framed project to see its details.
+                </p>
 
                 <ul className="mt-2.5 grid grid-cols-2 gap-2">
                   {GESTURE_ITEMS.map((item) => {
@@ -336,6 +376,18 @@ export default function ProjectGallery() {
                     );
                   })}
                 </ul>
+              </div>
+            )}
+
+            {/* Contextual center-screen tip when looking left/right toward project frames */}
+            {entered && lookingAtWall && !hasClickedProject && !open && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="inline-flex items-center gap-2 rounded-full border border-lantern/50 bg-[#161210]/88 px-4 py-2 text-xs font-medium text-foreground shadow-lifted backdrop-blur-md sm:text-sm"
+              >
+                <MousePointerClick className="size-4 shrink-0 text-lantern" aria-hidden />
+                <span>Click any project picture directly to view its details</span>
               </div>
             )}
           </div>
@@ -400,7 +452,7 @@ export default function ProjectGallery() {
                   <div className="flex items-center justify-between gap-2 sm:gap-3 lg:shrink-0">
                     <button
                       type="button"
-                      onClick={() => setOpen(activeProject)}
+                      onClick={() => handleSelectProject(activeProject)}
                       className="inline-flex items-center gap-1.5 rounded-full bg-lantern px-4 py-2 text-xs font-semibold text-primary-foreground shadow-lantern transition-transform duration-200 hover:-translate-y-0.5 hover:bg-lantern-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
                     >
                       Inspect notes
@@ -502,7 +554,7 @@ export default function ProjectGallery() {
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#161210]/92 px-4 py-3 shadow-lifted sm:px-6 sm:py-4">
               <div className="min-w-0">
                 <p className="eyebrow text-[10px] sm:text-[11px]">
-                  Selected works · {items.length} on view
+                  Selected works<span className="hidden sm:inline"> · {items.length} on view</span>
                 </p>
                 <h1 id="gallery-title" className="mt-0.5 truncate font-display text-xl text-foreground sm:text-3xl">
                   The <span className="text-lantern-gradient italic">gallery</span>
@@ -510,7 +562,28 @@ export default function ProjectGallery() {
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
-                <CategoryDropdown value={filter} onChange={chooseFilter} />
+                <div role="group" aria-label="Filter by category" className="hidden items-center gap-1.5 lg:flex">
+                  {FILTERS.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      aria-pressed={filter === f.id}
+                      onClick={() => chooseFilter(f.id)}
+                      className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                        filter === f.id
+                          ? "border-lantern bg-lantern text-primary-foreground shadow-soft"
+                          : "border-white/15 bg-white/5 text-foreground/85 hover:border-lantern/60 hover:bg-white/10 hover:text-foreground"
+                      }`}
+                    >
+                      {f.id}
+                      <span className="ml-1.5 font-mono text-[11px] opacity-70">{f.count}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="lg:hidden">
+                  <CategoryDropdown value={filter} onChange={chooseFilter} />
+                </div>
 
                 <div
                   role="group"

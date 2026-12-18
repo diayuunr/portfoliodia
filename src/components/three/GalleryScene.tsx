@@ -53,6 +53,8 @@ export interface GallerySceneProps {
   onExitLoop: () => void;
   /** Fires once per movement type as the visitor tries walking forward/backward and looking left/right. */
   onGestureDone?: (gesture: GalleryGesture) => void;
+  /** Notifies HUD when the visitor turns left or right toward the project walls. */
+  onSideLookChange?: (lookingAtWall: boolean) => void;
   onActiveChange: (index: number) => void;
   onFocusIndex: (index: number) => void;
   onSelectProject: (project: Project) => void;
@@ -243,6 +245,7 @@ export default function GalleryScene({
   onEnter,
   onExitLoop,
   onGestureDone,
+  onSideLookChange,
   onActiveChange,
   onFocusIndex,
   onSelectProject,
@@ -253,6 +256,7 @@ export default function GalleryScene({
   const entryProgress = useRef(entered ? 1 : 0);
   const loopingRef = useRef(false);
   const doneGesturesRef = useRef<Set<GalleryGesture>>(new Set());
+  const sideLookRef = useRef(false);
   const travelerLightRef = useRef<THREE.PointLight>(null);
 
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -371,6 +375,15 @@ export default function GalleryScene({
       if (rawVel < -0.14) mark("backward");
       if (s.yaw > 0.22) mark("lookLeft");
       if (s.yaw < -0.22) mark("lookRight");
+    }
+
+    // Track whether the visitor is currently turned left/right facing the project walls
+    if (onSideLookChange) {
+      const lookingSide = entered && entryProgress.current > 0.7 && Math.abs(s.yaw) > 0.35;
+      if (lookingSide !== sideLookRef.current) {
+        sideLookRef.current = lookingSide;
+        onSideLookChange(lookingSide);
+      }
     }
 
     if (entered) {

@@ -21,6 +21,7 @@ export interface GalleryStageProps {
   onEnter: () => void;
   onExitLoop: () => void;
   onGestureDone?: (gesture: GalleryGesture) => void;
+  onSideLookChange?: (lookingAtWall: boolean) => void;
   onActiveChange: (index: number) => void;
   onSelectProject: (project: Project) => void;
   /** Called if WebGL initialization fails so the page can switch to the accessible 2D wall. */
@@ -47,6 +48,7 @@ export default function GalleryStage({
   onEnter,
   onExitLoop,
   onGestureDone,
+  onSideLookChange,
   onActiveChange,
   onSelectProject,
   onWebglError,
@@ -286,6 +288,7 @@ export default function GalleryStage({
             onEnter={onEnter}
             onExitLoop={onExitLoop}
             onGestureDone={onGestureDone}
+            onSideLookChange={onSideLookChange}
             onActiveChange={onActiveChange}
             onFocusIndex={handleFocusIndex}
             onSelectProject={onSelectProject}
