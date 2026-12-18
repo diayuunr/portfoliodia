@@ -63,47 +63,6 @@ export default function GalleryCta() {
       <div aria-hidden className="lantern-halo absolute right-[8%] top-1/4 -z-10 h-[28rem] w-[34rem] opacity-70" />
 
       <div className="container-editorial grid grid-cols-[minmax(0,1fr)] items-center gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20">
-        {/* Copy */}
-        <div className="max-lg:order-2">
-          <p className="eyebrow">Next stop · The gallery</p>
-          <h2 id="gallery-cta-title" className="mt-4 font-display text-display-md text-foreground">
-            Behind these doors, <span className="text-lantern-gradient italic">the work is on display.</span>
-          </h2>
-          <p className="mt-6 max-w-prose text-lg leading-relaxed text-muted-foreground">
-            Step through the grand doors and walk a sunlit corridor where every project hangs as a framed piece.
-            Look left and right, stop at whatever catches your eye, and click a frame to read its story: what I
-            built, the tools behind it, and where to try it live.
-          </p>
-
-          <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
-            <div>
-              <dt className="eyebrow text-muted-foreground">On view</dt>
-              <dd className="mt-1 font-display text-4xl text-foreground">{String(projects.length).padStart(2, "0")}</dd>
-            </div>
-            <div>
-              <dt className="eyebrow text-muted-foreground">Wings</dt>
-              <dd className="mt-2 flex flex-wrap gap-2">
-                {wings.map((w) => (
-                  <span key={w.id} className="rounded-full border border-border px-3 py-1 text-sm text-foreground/85">
-                    {w.id}
-                  </span>
-                ))}
-              </dd>
-            </div>
-          </dl>
-
-          <div className="mt-10 flex flex-wrap items-center gap-5">
-            <Link
-              href="/projects"
-              onClick={enter}
-              className="group/btn inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 font-medium text-primary-foreground shadow-lantern transition-transform duration-300 ease-out-soft hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-            >
-              Open the doors
-              <ArrowRight className="size-4 transition-transform duration-300 group-hover/btn:translate-x-1" aria-hidden />
-            </Link>
-            <span className="text-sm text-muted-foreground">Walk, look around, click any frame.</span>
-          </div>
-        </div>
 
         {/* The doors */}
         <Link
@@ -172,6 +131,48 @@ export default function GalleryCta() {
             {opening ? "Stepping inside…" : "Push to enter"}
           </span>
         </Link>
+
+                {/* Copy */}
+        <div className="max-lg:order-2">
+          <p className="eyebrow">Next stop · The gallery</p>
+          <h2 id="gallery-cta-title" className="mt-4 font-display text-display-md text-foreground">
+            Behind these doors, <span className="text-lantern-gradient italic">the work is on display.</span>
+          </h2>
+          <p className="mt-6 max-w-prose text-lg leading-relaxed text-muted-foreground">
+            Step through the grand doors and walk a sunlit corridor where every project hangs as a framed piece.
+            Look left and right, stop at whatever catches your eye, and click a frame to read its story: what I
+            built, the tools behind it, and where to try it live.
+          </p>
+
+          <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
+            <div>
+              <dt className="eyebrow text-muted-foreground">On view</dt>
+              <dd className="mt-1 font-display text-4xl text-foreground">{String(projects.length).padStart(2, "0")}</dd>
+            </div>
+            <div>
+              <dt className="eyebrow text-muted-foreground">Wings</dt>
+              <dd className="mt-2 flex flex-wrap gap-2">
+                {wings.map((w) => (
+                  <span key={w.id} className="rounded-full border border-border px-3 py-1 text-sm text-foreground/85">
+                    {w.id}
+                  </span>
+                ))}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="mt-10 flex flex-wrap items-center gap-5">
+            <Link
+              href="/projects"
+              onClick={enter}
+              className="group/btn inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 font-medium text-primary-foreground shadow-lantern transition-transform duration-300 ease-out-soft hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            >
+              Open the doors
+              <ArrowRight className="size-4 transition-transform duration-300 group-hover/btn:translate-x-1" aria-hidden />
+            </Link>
+            <span className="text-sm text-muted-foreground">Walk, look around, click any frame.</span>
+          </div>
+        </div>
       </div>
     </section>
   );

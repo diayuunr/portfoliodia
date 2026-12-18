@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Gamepad2, Menu, X, type LucideIcon } from "lucide-react";
 import { profile } from "@/data/portfolio";
@@ -48,6 +48,34 @@ export default function Navbar() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  // Smoothly scroll to in-page hash targets (e.g. /#about) when arriving on home from another route.
+  useEffect(() => {
+    if (pathname !== "/" || !window.location.hash) return;
+    const id = window.location.hash.slice(1);
+    const el = document.getElementById(id);
+    if (!el) return;
+    const raf = requestAnimationFrame(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [pathname]);
+
+  /** Handles hash navigation cleanly on the home page even on repeat clicks. */
+  const handleNavClick = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (href.startsWith("/#") && pathname === "/") {
+      const id = href.slice(2);
+      const target = document.getElementById(id);
+      if (target) {
+        e.preventDefault();
+        setOpen(false);
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.history.replaceState(null, "", `/#${id}`);
+      }
+    } else {
+      setOpen(false);
+    }
+  };
+
   const isProjectsRoute = pathname === "/projects" || pathname.startsWith("/projects/");
 
   return (
@@ -82,6 +110,7 @@ export default function Navbar() {
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  onClick={(e) => handleNavClick(e, item.href)}
                   aria-current={active ? "page" : undefined}
                   className={`relative isolate flex items-center gap-1.5 rounded-full px-4 py-2 text-sm transition-colors duration-200 ${
                     active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
@@ -139,7 +168,7 @@ export default function Navbar() {
                   >
                     <Link
                       href={item.href}
-                      onClick={() => setOpen(false)}
+                      onClick={(e) => handleNavClick(e, item.href)}
                       aria-current={active ? "page" : undefined}
                       className={`flex items-center justify-between border-b border-border/60 py-4 font-display text-2xl ${
                         active ? "text-lantern" : "text-foreground"

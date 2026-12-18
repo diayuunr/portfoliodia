@@ -96,7 +96,7 @@ export default function AboutSection() {
       ref={sectionRef}
       id="about"
       aria-labelledby="about-title"
-      className="relative isolate h-[100svh] min-h-[600px] -scroll-mt-20 overflow-hidden"
+      className="relative isolate h-[100svh] min-h-[600px] scroll-mt-0 overflow-hidden"
     >
       {/* ---------- The desk, as the whole background ---------- */}
       <div className="absolute inset-0">
