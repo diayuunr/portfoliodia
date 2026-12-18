@@ -48,10 +48,16 @@ export default function Navbar() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const isProjectsRoute = pathname === "/projects" || pathname.startsWith("/projects/");
+
   return (
     <header
       className={`fixed inset-x-0 top-0 z-nav transition-[background-color,border-color,box-shadow] duration-300 ease-out-soft ${
-        scrolled || open ? "glass-warm border-b shadow-soft" : "border-b border-transparent bg-transparent"
+        isProjectsRoute
+          ? "border-b border-white/10 bg-[#161210]/92 shadow-soft backdrop-blur-md"
+          : scrolled || open
+            ? "glass-warm border-b shadow-soft"
+            : "border-b border-transparent bg-transparent"
       }`}
     >
       <nav aria-label="Main" className="container-editorial flex h-nav items-center justify-between">

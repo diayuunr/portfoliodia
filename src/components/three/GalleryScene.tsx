@@ -47,6 +47,8 @@ export interface GallerySceneProps {
   reducedMotion?: boolean;
   quality?: "low" | "high";
   onEnter: () => void;
+  /** Called when the visitor walks through the glowing exit arch at the end of the hall to loop back to the entrance. */
+  onExitLoop: () => void;
   onActiveChange: (index: number) => void;
   onFocusIndex: (index: number) => void;
   onSelectProject: (project: Project) => void;
@@ -75,6 +77,9 @@ const ART_CENTER_Y = 0.28;
 
 const FIRST_EXHIBIT_Z = -4.2;
 const BAY_STEP = 5.6;
+/** Extra bays past the last exhibit so the visitor can walk into the end archway to loop back. */
+export const EXIT_LOOP_EXTRA = 1.45;
+const EXIT_TRIGGER_EXTRA = 1.24;
 const MAX_YAW = 1.38;
 const MAX_PITCH = 0.32;
 const WALK_KEY_SPEED = 0.85;
@@ -232,6 +237,7 @@ export default function GalleryScene({
   reducedMotion = false,
   quality = "high",
   onEnter,
+  onExitLoop,
   onActiveChange,
   onFocusIndex,
   onSelectProject,
@@ -240,6 +246,7 @@ export default function GalleryScene({
   const reportedRef = useRef(activeIndex);
   const pointerNdc = useRef({ x: 0, y: 0 });
   const entryProgress = useRef(entered ? 1 : 0);
+  const loopingRef = useRef(false);
   const travelerLightRef = useRef<THREE.PointLight>(null);
 
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -268,11 +275,16 @@ export default function GalleryScene({
     reportedRef.current = activeIndex;
   }, [activeIndex]);
 
+  useEffect(() => {
+    if (!entered) loopingRef.current = false;
+  }, [entered]);
+
   // First-person entry & straight corridor walking loop
   useFrame((_state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const s = scrollRef.current;
     const maxIndex = Math.max(0, projects.length - 1);
+    const maxWalk = maxIndex + EXIT_LOOP_EXTRA;
     const motion = reducedMotion ? 0 : 1;
 
     // 1. Smoothly animate entry transition through the opening double doors
@@ -305,7 +317,7 @@ export default function GalleryScene({
       s.current = 0;
     }
 
-    s.target = THREE.MathUtils.clamp(s.target, 0, maxIndex);
+    s.target = THREE.MathUtils.clamp(s.target, 0, maxWalk);
     s.targetYaw = THREE.MathUtils.clamp(s.targetYaw, -MAX_YAW, MAX_YAW);
     s.targetPitch = THREE.MathUtils.clamp(s.targetPitch, -MAX_PITCH, MAX_PITCH);
 
@@ -318,6 +330,24 @@ export default function GalleryScene({
 
     s.yaw = THREE.MathUtils.lerp(s.yaw, s.targetYaw, lookLerp);
     s.pitch = THREE.MathUtils.lerp(s.pitch, s.targetPitch, lookLerp);
+
+    // 2b. Seamless end-of-corridor portal loop: stepping through the far archway returns outside the grand doors
+    if (entered && !loopingRef.current && s.current >= maxIndex + EXIT_TRIGGER_EXTRA) {
+      loopingRef.current = true;
+      s.current = 0;
+      s.target = 0;
+      s.velocity = 0;
+      s.yaw = 0;
+      s.targetYaw = 0;
+      s.pitch = 0;
+      s.targetPitch = 0;
+      entryProgress.current = 0;
+      camera.position.set(0, 0.24, OUTSIDE_CAM_Z);
+      camera.rotation.set(0, 0, 0);
+      reportedRef.current = 0;
+      onExitLoop();
+      return;
+    }
 
     const rawVel = dt > 0 ? (s.current - prev) / dt : 0;
     s.velocity = reducedMotion ? 0 : THREE.MathUtils.lerp(s.velocity, rawVel, Math.min(1, dt * 9));
@@ -379,6 +409,13 @@ export default function GalleryScene({
         hallLength={hallLength}
         hallCenterZ={hallCenterZ}
         endZ={endZ}
+        onClickEndPortal={() => {
+          if (!entered) return;
+          scrollRef.current.target = Math.max(0, projects.length - 1) + EXIT_LOOP_EXTRA;
+          scrollRef.current.targetYaw = 0;
+          scrollRef.current.targetPitch = 0;
+          scrollRef.current.lastWalkAt = performance.now();
+        }}
       />
 
       {/* Interactive Grand Double Main Entrance Doors (Pintu Utama Ganda) */}
@@ -635,13 +672,16 @@ function CorridorArchitecture({
   hallLength,
   hallCenterZ,
   endZ,
+  onClickEndPortal,
 }: {
   count: number;
   hallLength: number;
   hallCenterZ: number;
   endZ: number;
+  onClickEndPortal: () => void;
 }) {
   const carpetMap = useRedCarpetTexture();
+  const [portalHover, setPortalHover] = useState(false);
 
   // Rhythmic ivory pilasters & honey-oak ceiling beams along the corridor
   const ribZPositions = useMemo(() => {
@@ -754,25 +794,45 @@ function CorridorArchitecture({
           <meshStandardMaterial color="#f5ede1" roughness={0.9} />
         </mesh>
 
-        {/* Sunlit warm ivory-gold archway */}
-        <mesh position={[0, -0.05, 0.03]}>
-          <planeGeometry args={[2.2, 3.2]} />
-          <meshStandardMaterial
-            color="#fff9eb"
-            emissive="#ffe2aa"
-            emissiveIntensity={0.95}
-            roughness={0.35}
-          />
-        </mesh>
-        <mesh position={[0, 1.54, 0.03]}>
-          <circleGeometry args={[1.1, 36, 0, Math.PI]} />
-          <meshStandardMaterial
-            color="#fff9eb"
-            emissive="#ffe2aa"
-            emissiveIntensity={0.95}
-            roughness={0.35}
-          />
-        </mesh>
+        {/* Sunlit warm ivory-gold archway (click or walk into it to loop back to the grand entrance!) */}
+        <group
+          onClick={(e) => {
+            e.stopPropagation();
+            onClickEndPortal();
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setPortalHover(true);
+            if (e.pointerType !== "touch" && typeof document !== "undefined") {
+              document.body.style.cursor = "pointer";
+            }
+          }}
+          onPointerOut={() => {
+            setPortalHover(false);
+            if (typeof document !== "undefined") {
+              document.body.style.cursor = "auto";
+            }
+          }}
+        >
+          <mesh position={[0, -0.05, 0.03]}>
+            <planeGeometry args={[2.2, 3.2]} />
+            <meshStandardMaterial
+              color="#fff9eb"
+              emissive="#ffe2aa"
+              emissiveIntensity={portalHover ? 1.35 : 0.95}
+              roughness={0.35}
+            />
+          </mesh>
+          <mesh position={[0, 1.54, 0.03]}>
+            <circleGeometry args={[1.1, 36, 0, Math.PI]} />
+            <meshStandardMaterial
+              color="#fff9eb"
+              emissive="#ffe2aa"
+              emissiveIntensity={portalHover ? 1.35 : 0.95}
+              roughness={0.35}
+            />
+          </mesh>
+        </group>
 
         {/* Warm honey-oak arch surround */}
         <mesh position={[0, 1.54, 0.08]}>

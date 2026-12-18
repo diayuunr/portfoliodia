@@ -3,7 +3,7 @@
 import { Component, useCallback, useEffect, useRef, type PointerEvent, type ReactNode } from "react";
 import type { Project } from "@/data/portfolio";
 import { useMediaQuery, usePrefersReducedMotion } from "@/hooks/useMediaQuery";
-import GalleryScene, { type GalleryScrollState } from "./GalleryScene";
+import GalleryScene, { EXIT_LOOP_EXTRA, type GalleryScrollState } from "./GalleryScene";
 import SceneCanvas from "./SceneCanvas";
 
 export interface GalleryStageProps {
@@ -17,6 +17,7 @@ export interface GalleryStageProps {
   paused?: boolean;
   className?: string;
   onEnter: () => void;
+  onExitLoop: () => void;
   onActiveChange: (index: number) => void;
   onSelectProject: (project: Project) => void;
   /** Called if WebGL initialization fails so the page can switch to the accessible 2D wall. */
@@ -40,6 +41,7 @@ export default function GalleryStage({
   paused = false,
   className,
   onEnter,
+  onExitLoop,
   onActiveChange,
   onSelectProject,
   onWebglError,
@@ -96,7 +98,8 @@ export default function GalleryStage({
       }
       const step = e.deltaY * 0.0022;
       const s = scrollRef.current;
-      s.target = Math.max(0, Math.min(projects.length - 1, s.target + step));
+      const maxWalk = Math.max(0, projects.length - 1) + EXIT_LOOP_EXTRA;
+      s.target = Math.max(0, Math.min(maxWalk, s.target + step));
       s.lastWalkAt = performance.now();
     };
 
@@ -266,6 +269,7 @@ export default function GalleryStage({
             reducedMotion={reducedMotion}
             quality={isMobile ? "low" : "high"}
             onEnter={onEnter}
+            onExitLoop={onExitLoop}
             onActiveChange={onActiveChange}
             onFocusIndex={handleFocusIndex}
             onSelectProject={onSelectProject}

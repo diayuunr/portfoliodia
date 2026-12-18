@@ -23,6 +23,7 @@ export default function ProjectGallery() {
   const [filter, setFilter] = useState<Filter>("All");
   const [mode, setMode] = useState<ViewMode>("3d");
   const [entered, setEntered] = useState(false);
+  const [loopFlash, setLoopFlash] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [jumpToken, setJumpToken] = useState(0);
   const [open, setOpen] = useState<Project | null>(null);
@@ -56,6 +57,12 @@ export default function ProjectGallery() {
 
   const closeDrawer = useCallback(() => setOpen(null), []);
   const handleEnter = useCallback(() => setEntered(true), []);
+  const handleExitLoop = useCallback(() => {
+    setLoopFlash(true);
+    setEntered(false);
+    setActiveIndex(0);
+    window.setTimeout(() => setLoopFlash(false), 450);
+  }, []);
   const handleWebglFallback = useCallback(() => setMode("wall"), []);
 
   const numberLabel = String(safeIndex + 1).padStart(2, "0");
@@ -88,69 +95,80 @@ export default function ProjectGallery() {
               entered={entered}
               paused={Boolean(open)}
               onEnter={handleEnter}
+              onExitLoop={handleExitLoop}
               onActiveChange={setActiveIndex}
               onSelectProject={setOpen}
               onWebglError={handleWebglFallback}
             />
           </div>
 
-          {/* ---------------- Top floating editorial bar ---------------- */}
-          <header className="container-editorial pointer-events-none relative z-10 flex flex-col gap-4 pt-5 sm:pt-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="glass-warm pointer-events-auto inline-flex flex-col rounded-2xl border border-border/70 px-4 py-2.5 shadow-soft">
-              <p className="eyebrow">Selected works · {items.length} on view</p>
-              <h1 id="gallery-title" className="mt-0.5 font-display text-2xl text-foreground sm:text-3xl">
-                The <span className="text-lantern-gradient italic">gallery</span>
-              </h1>
-            </div>
+          {/* Brief warm sunlit transition veil when looping from exit portal back to grand entrance */}
+          <div
+            aria-hidden
+            className={`pointer-events-none absolute inset-0 z-20 bg-[#fff5e2] transition-opacity duration-500 ${
+              loopFlash ? "opacity-85" : "opacity-0"
+            }`}
+          />
 
-            <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-              <div
-                role="group"
-                aria-label="Filter by category"
-                className="flex gap-1.5 overflow-x-auto pb-0.5"
-              >
-                {FILTERS.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    aria-pressed={filter === f.id}
-                    onClick={() => chooseFilter(f.id)}
-                    className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm ${
-                      filter === f.id
-                        ? "border-lantern bg-lantern text-primary-foreground shadow-soft"
-                        : "border-border/80 bg-surface/65 text-foreground/85 hover:border-lantern/60 hover:text-foreground"
-                    }`}
-                  >
-                    {f.id}
-                    <span className="ml-1.5 font-mono text-[11px] opacity-70">{f.count}</span>
-                  </button>
-                ))}
+          {/* ---------------- Unified dark rounded top bar ---------------- */}
+          <header className="container-editorial pointer-events-none relative z-10 pt-4 sm:pt-5">
+            <div className="pointer-events-auto flex flex-col gap-3 rounded-2xl border border-white/12 bg-[#161210]/90 px-4 py-3 shadow-lifted backdrop-blur-md sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="shrink-0">
+                <p className="eyebrow">Selected works · {items.length} on view</p>
+                <h1 id="gallery-title" className="mt-0.5 font-display text-2xl text-foreground sm:text-[1.75rem]">
+                  The <span className="text-lantern-gradient italic">gallery</span>
+                </h1>
               </div>
 
-              {/* 3D / Classic Wall view toggle */}
-              <div
-                role="group"
-                aria-label="Gallery view mode"
-                className="ml-auto inline-flex rounded-full border border-border/80 bg-surface/70 p-0.5 backdrop-blur-md lg:ml-2"
-              >
-                <button
-                  type="button"
-                  aria-pressed={true}
-                  onClick={() => setMode("3d")}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-lantern px-3 py-1 text-xs font-medium text-primary-foreground"
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  role="group"
+                  aria-label="Filter by category"
+                  className="flex flex-wrap gap-1.5"
                 >
-                  <Box className="size-3.5" aria-hidden />
-                  3D
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={false}
-                  onClick={() => setMode("wall")}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  {FILTERS.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      aria-pressed={filter === f.id}
+                      onClick={() => chooseFilter(f.id)}
+                      className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm ${
+                        filter === f.id
+                          ? "border-lantern bg-lantern text-primary-foreground shadow-soft"
+                          : "border-white/15 bg-white/5 text-foreground/85 hover:border-lantern/60 hover:bg-white/10 hover:text-foreground"
+                      }`}
+                    >
+                      {f.id}
+                      <span className="ml-1.5 font-mono text-[11px] opacity-70">{f.count}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* 3D / Classic Wall view toggle */}
+                <div
+                  role="group"
+                  aria-label="Gallery view mode"
+                  className="ml-auto inline-flex rounded-full border border-white/15 bg-black/35 p-0.5 lg:ml-2"
                 >
-                  <LayoutGrid className="size-3.5" aria-hidden />
-                  Wall
-                </button>
+                  <button
+                    type="button"
+                    aria-pressed={true}
+                    onClick={() => setMode("3d")}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-lantern px-3 py-1 text-xs font-medium text-primary-foreground"
+                  >
+                    <Box className="size-3.5" aria-hidden />
+                    3D
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={false}
+                    onClick={() => setMode("wall")}
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <LayoutGrid className="size-3.5" aria-hidden />
+                    Wall
+                  </button>
+                </div>
               </div>
             </div>
           </header>
@@ -161,7 +179,7 @@ export default function ProjectGallery() {
           {/* ---------------- Bottom entrance prompt OR active curatorial plaque ---------------- */}
           {!entered ? (
             <footer className="container-editorial pointer-events-none relative z-10 pb-6 sm:pb-8">
-              <div className="glass-warm pointer-events-auto mx-auto flex max-w-xl flex-col items-center gap-3 rounded-2xl border border-border/70 px-6 py-5 text-center shadow-lifted">
+              <div className="pointer-events-auto mx-auto flex max-w-xl flex-col items-center gap-3 rounded-2xl border border-white/12 bg-[#161210]/90 px-6 py-5 text-center shadow-lifted backdrop-blur-md">
                 <p className="eyebrow">Grand Entrance · {items.length} Works Inside</p>
                 <h2 className="font-display text-2xl text-foreground sm:text-3xl">
                   Welcome to the Exhibition Hall
@@ -185,7 +203,7 @@ export default function ProjectGallery() {
           ) : (
             activeProject && (
               <footer className="container-editorial pointer-events-none relative z-10 pb-5 sm:pb-7">
-                <div className="glass-warm pointer-events-auto flex flex-col gap-4 rounded-2xl border border-border/70 px-5 py-4 shadow-lifted sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+                <div className="pointer-events-auto flex flex-col gap-4 rounded-2xl border border-white/12 bg-[#161210]/90 px-5 py-4 shadow-lifted backdrop-blur-md sm:px-6 lg:flex-row lg:items-center lg:justify-between">
                   {/* Active exhibit plaque */}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -266,10 +284,12 @@ export default function ProjectGallery() {
                   </div>
                 </div>
 
-                <p className="glass-warm mx-auto mt-2.5 inline-flex items-center justify-center gap-2 rounded-full border border-border/60 px-4 py-1 text-center font-mono text-[11px] text-foreground/85">
-                  <MoveHorizontal className="size-3.5 text-lantern" aria-hidden />
-                  Scroll or W / S to walk straight · Drag or A / D to look left &amp; right · Click any frame for notes
-                </p>
+                <div className="mt-2.5 flex justify-center">
+                  <p className="inline-flex items-center justify-center gap-2 rounded-full border border-white/12 bg-[#161210]/85 px-4 py-1 text-center font-mono text-[11px] text-foreground/85 backdrop-blur-md">
+                    <MoveHorizontal className="size-3.5 text-lantern" aria-hidden />
+                    Scroll or W / S to walk straight · Drag or A / D to look left &amp; right · Walk through end arch to loop
+                  </p>
+                </div>
               </footer>
             )
           )}
