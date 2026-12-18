@@ -3,7 +3,7 @@
 import { Component, useCallback, useEffect, useRef, type PointerEvent, type ReactNode } from "react";
 import type { Project } from "@/data/portfolio";
 import { useMediaQuery, usePrefersReducedMotion } from "@/hooks/useMediaQuery";
-import GalleryScene, { EXIT_LOOP_EXTRA, type GalleryScrollState } from "./GalleryScene";
+import GalleryScene, { EXIT_LOOP_EXTRA, type GalleryGesture, type GalleryScrollState } from "./GalleryScene";
 import SceneCanvas from "./SceneCanvas";
 
 export interface GalleryStageProps {
@@ -15,9 +15,12 @@ export interface GalleryStageProps {
   entered: boolean;
   /** Pauses keyboard walking/looking while the project detail drawer is open. */
   paused?: boolean;
+  /** Continuous walk direction from mobile touch hold buttons (-1 back, 0 idle, 1 forward). */
+  mobileWalkDir?: -1 | 0 | 1;
   className?: string;
   onEnter: () => void;
   onExitLoop: () => void;
+  onGestureDone?: (gesture: GalleryGesture) => void;
   onActiveChange: (index: number) => void;
   onSelectProject: (project: Project) => void;
   /** Called if WebGL initialization fails so the page can switch to the accessible 2D wall. */
@@ -39,9 +42,11 @@ export default function GalleryStage({
   jumpToken,
   entered,
   paused = false,
+  mobileWalkDir = 0,
   className,
   onEnter,
   onExitLoop,
+  onGestureDone,
   onActiveChange,
   onSelectProject,
   onWebglError,
@@ -84,6 +89,16 @@ export default function GalleryStage({
     if (s.current > maxIdx) s.current = maxIdx;
     if (s.target > maxIdx) s.target = maxIdx;
   }, [projects.length]);
+
+  // Bridge mobile hold-to-walk Forward/Back touch buttons into continuous corridor walking
+  useEffect(() => {
+    const keys = scrollRef.current.keys;
+    keys.forward = mobileWalkDir === 1;
+    keys.backward = mobileWalkDir === -1;
+    if (mobileWalkDir !== 0) {
+      scrollRef.current.lastWalkAt = performance.now();
+    }
+  }, [mobileWalkDir]);
 
   // Wheel / trackpad scrolling: opens the grand doors if outside, otherwise walks straight down the hall
   useEffect(() => {
@@ -270,6 +285,7 @@ export default function GalleryStage({
             quality={isMobile ? "low" : "high"}
             onEnter={onEnter}
             onExitLoop={onExitLoop}
+            onGestureDone={onGestureDone}
             onActiveChange={onActiveChange}
             onFocusIndex={handleFocusIndex}
             onSelectProject={onSelectProject}

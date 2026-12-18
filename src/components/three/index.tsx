@@ -47,4 +47,5 @@ export type { SceneCanvasProps } from "./SceneCanvas";
 export type { HeroStageProps } from "./HeroStage";
 export type { DeskStageProps } from "./DeskStage";
 export type { GalleryStageProps } from "./GalleryStage";
+export type { GalleryGesture } from "./GalleryScene";
 export type { Insets } from "./StudioDesk";

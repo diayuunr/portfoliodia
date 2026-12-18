@@ -1,9 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Box, DoorOpen, LayoutGrid, MoveHorizontal } from "lucide-react";
-import { useCallback, useState } from "react";
-import { GalleryCanvas } from "@/components/three";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpRight,
+  Box,
+  Check,
+  ChevronDown,
+  DoorOpen,
+  LayoutGrid,
+} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { GalleryCanvas, type GalleryGesture } from "@/components/three";
 import type { Project } from "@/data/portfolio";
 import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 import Exhibit from "./Exhibit";
@@ -12,10 +23,110 @@ import { FILTERS, filterProjects, projectSummary, projectYear, type Filter } fro
 
 type ViewMode = "3d" | "wall";
 
+const GESTURE_ITEMS: readonly {
+  id: GalleryGesture;
+  label: string;
+  hintDesktop: string;
+  hintMobile: string;
+}[] = [
+  { id: "forward", label: "Walk forward", hintDesktop: "Scroll / W", hintMobile: "Hold ↑" },
+  { id: "backward", label: "Walk back", hintDesktop: "Scroll / S", hintMobile: "Hold ↓" },
+  { id: "lookLeft", label: "Look left", hintDesktop: "Drag / A", hintMobile: "Drag left" },
+  { id: "lookRight", label: "Look right", hintDesktop: "Drag / D", hintMobile: "Drag right" },
+];
+
 /**
- * Interactive 3D project gallery (Shutabug-inspired curved WebGL exhibition)
- * with a floating editorial HUD, category filtering, keyboard/drag/wheel navigation,
- * accessible slide-over case-study drawer, and a one-click classic wall fallback.
+ * Compact dark rounded category dropdown replacing multi-pill strips so the
+ * gallery header stays uncluttered and single-row on both mobile and desktop.
+ */
+function CategoryDropdown({
+  value,
+  onChange,
+}: {
+  value: Filter;
+  onChange: (next: Filter) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const activeOption = FILTERS.find((f) => f.id === value) ?? FILTERS[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`Filter projects by category: ${activeOption.id}`}
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-lantern/60 hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-2 sm:px-3.5 sm:text-sm"
+      >
+        <span className="max-w-[110px] truncate sm:max-w-none">{activeOption.id}</span>
+        <span className="font-mono text-[11px] text-lantern">{activeOption.count}</span>
+        <ChevronDown
+          className={`size-3.5 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          aria-hidden
+        />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-label="Project categories"
+          className="absolute right-0 top-full z-30 mt-2 min-w-[205px] rounded-xl border border-white/15 bg-[#161210]/96 p-1.5 shadow-lifted backdrop-blur-md"
+        >
+          {FILTERS.map((f) => {
+            const selected = f.id === value;
+            return (
+              <li key={f.id} role="option" aria-selected={selected}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(f.id);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors sm:text-sm ${
+                    selected
+                      ? "bg-lantern text-primary-foreground"
+                      : "text-foreground/85 hover:bg-white/10 hover:text-foreground"
+                  }`}
+                >
+                  <span className="truncate">{f.id}</span>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] opacity-80">
+                    {f.count}
+                    {selected && <Check className="size-3.5" aria-hidden />}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Interactive 3D sunlit red-carpet gallery corridor with grand double entrance doors,
+ * center-screen 4-movement onboarding checklist, compact category dropdown,
+ * mobile hold-to-walk touch controls, and a classic accessible wall fallback.
  */
 export default function ProjectGallery() {
   const reducedMotion = usePrefersReducedMotion();
@@ -27,6 +138,25 @@ export default function ProjectGallery() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [jumpToken, setJumpToken] = useState(0);
   const [open, setOpen] = useState<Project | null>(null);
+  const [mobileWalkDir, setMobileWalkDir] = useState<-1 | 0 | 1>(0);
+
+  // Track all 4 corridor movements before automatically hiding the center-screen guidance
+  const [doneGestures, setDoneGestures] = useState<Record<GalleryGesture, boolean>>({
+    forward: false,
+    backward: false,
+    lookLeft: false,
+    lookRight: false,
+  });
+  const [guidanceDismissed, setGuidanceDismissed] = useState(false);
+
+  const completedCount = Object.values(doneGestures).filter(Boolean).length;
+  const allGesturesDone = completedCount === GESTURE_ITEMS.length;
+
+  useEffect(() => {
+    if (!allGesturesDone) return;
+    const id = window.setTimeout(() => setGuidanceDismissed(true), 1000);
+    return () => window.clearTimeout(id);
+  }, [allGesturesDone]);
 
   const items = filterProjects(filter);
   const safeIndex = Math.min(activeIndex, Math.max(0, items.length - 1));
@@ -58,10 +188,14 @@ export default function ProjectGallery() {
   const closeDrawer = useCallback(() => setOpen(null), []);
   const handleEnter = useCallback(() => setEntered(true), []);
   const handleExitLoop = useCallback(() => {
+    setMobileWalkDir(0);
     setLoopFlash(true);
     setEntered(false);
     setActiveIndex(0);
     window.setTimeout(() => setLoopFlash(false), 450);
+  }, []);
+  const handleGestureDone = useCallback((gesture: GalleryGesture) => {
+    setDoneGestures((prev) => (prev[gesture] ? prev : { ...prev, [gesture]: true }));
   }, []);
   const handleWebglFallback = useCallback(() => setMode("wall"), []);
 
@@ -75,16 +209,10 @@ export default function ProjectGallery() {
           aria-labelledby="gallery-title"
           className="relative isolate flex h-[100dvh] flex-col overflow-hidden pt-nav"
         >
-          {/* Warm ambient lantern wash */}
-          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-            <div className="lantern-halo absolute left-1/2 top-[10%] h-[72vmin] w-[72vmin] -translate-x-1/2 rounded-full opacity-55 animate-flicker" />
-            <div className="grain absolute inset-0" />
-          </div>
-
-          {/* Full-bleed interactive 3D WebGL stage */}
+          {/* Full-bleed interactive 3D WebGL corridor stage */}
           <div
             role="region"
-            aria-label="Interactive 3D exhibition gallery. Drag, scroll, or use arrow keys to explore projects."
+            aria-label="Interactive 3D exhibition corridor. Open the double doors, walk forward and backward, and drag to look left and right."
             className="absolute inset-0 z-0"
           >
             <GalleryCanvas
@@ -94,8 +222,10 @@ export default function ProjectGallery() {
               jumpToken={jumpToken}
               entered={entered}
               paused={Boolean(open)}
+              mobileWalkDir={mobileWalkDir}
               onEnter={handleEnter}
               onExitLoop={handleExitLoop}
+              onGestureDone={handleGestureDone}
               onActiveChange={setActiveIndex}
               onSelectProject={setOpen}
               onWebglError={handleWebglFallback}
@@ -110,108 +240,144 @@ export default function ProjectGallery() {
             }`}
           />
 
-          {/* ---------------- Unified dark rounded top bar ---------------- */}
-          <header className="container-editorial pointer-events-none relative z-10 pt-4 sm:pt-5">
-            <div className="pointer-events-auto flex flex-col gap-3 rounded-2xl border border-white/12 bg-[#161210]/90 px-4 py-3 shadow-lifted backdrop-blur-md sm:px-5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="shrink-0">
-                <p className="eyebrow">Selected works · {items.length} on view</p>
-                <h1 id="gallery-title" className="mt-0.5 font-display text-2xl text-foreground sm:text-[1.75rem]">
+          {/* ---------------- Unified dark rounded top bar (compact & mobile-friendly) ---------------- */}
+          <header className="container-editorial pointer-events-none relative z-20 pt-3 sm:pt-4">
+            <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-2xl border border-white/12 bg-[#161210]/92 px-3.5 py-2.5 shadow-lifted backdrop-blur-md sm:gap-4 sm:px-5 sm:py-3">
+              <div className="min-w-0">
+                <p className="eyebrow text-[10px] sm:text-[11px]">
+                  Selected works · {items.length} on view
+                </p>
+                <h1 id="gallery-title" className="truncate font-display text-lg text-foreground sm:text-2xl">
                   The <span className="text-lantern-gradient italic">gallery</span>
                 </h1>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <div
-                  role="group"
-                  aria-label="Filter by category"
-                  className="flex flex-wrap gap-1.5"
-                >
-                  {FILTERS.map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      aria-pressed={filter === f.id}
-                      onClick={() => chooseFilter(f.id)}
-                      className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm ${
-                        filter === f.id
-                          ? "border-lantern bg-lantern text-primary-foreground shadow-soft"
-                          : "border-white/15 bg-white/5 text-foreground/85 hover:border-lantern/60 hover:bg-white/10 hover:text-foreground"
-                      }`}
-                    >
-                      {f.id}
-                      <span className="ml-1.5 font-mono text-[11px] opacity-70">{f.count}</span>
-                    </button>
-                  ))}
-                </div>
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+                <CategoryDropdown value={filter} onChange={chooseFilter} />
 
                 {/* 3D / Classic Wall view toggle */}
                 <div
                   role="group"
                   aria-label="Gallery view mode"
-                  className="ml-auto inline-flex rounded-full border border-white/15 bg-black/35 p-0.5 lg:ml-2"
+                  className="inline-flex rounded-full border border-white/15 bg-black/35 p-0.5"
                 >
                   <button
                     type="button"
                     aria-pressed={true}
                     onClick={() => setMode("3d")}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-lantern px-3 py-1 text-xs font-medium text-primary-foreground"
+                    className="inline-flex items-center gap-1 rounded-full bg-lantern px-2.5 py-1 text-xs font-medium text-primary-foreground sm:px-3"
                   >
                     <Box className="size-3.5" aria-hidden />
-                    3D
+                    <span>3D</span>
                   </button>
                   <button
                     type="button"
                     aria-pressed={false}
                     onClick={() => setMode("wall")}
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:px-3"
                   >
                     <LayoutGrid className="size-3.5" aria-hidden />
-                    Wall
+                    <span className="hidden sm:inline">Wall</span>
                   </button>
                 </div>
               </div>
             </div>
           </header>
 
-          {/* Spacer lets pointer events pass freely to the 3D stage */}
-          <div className="pointer-events-none flex-1" />
+          {/* ---------------- Center-screen interactive movement guidance ---------------- */}
+          <div className="pointer-events-none relative z-10 flex flex-1 items-center justify-center px-4">
+            {entered && !guidanceDismissed && (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`w-full max-w-[320px] rounded-2xl border border-white/15 bg-[#161210]/82 px-4 py-3.5 text-foreground shadow-lifted backdrop-blur-md transition-all duration-500 sm:max-w-[370px] sm:px-5 sm:py-4 ${
+                  allGesturesDone ? "scale-95 border-lantern/60 opacity-0" : "scale-100 opacity-100"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-lantern">
+                    {allGesturesDone ? "Ready to explore!" : "Try all controls"}
+                  </p>
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    {completedCount} / {GESTURE_ITEMS.length}
+                  </span>
+                </div>
 
-          {/* ---------------- Bottom entrance prompt OR active curatorial plaque ---------------- */}
+                <ul className="mt-2.5 grid grid-cols-2 gap-2">
+                  {GESTURE_ITEMS.map((item) => {
+                    const done = doneGestures[item.id];
+                    return (
+                      <li
+                        key={item.id}
+                        className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 transition-colors duration-300 ${
+                          done
+                            ? "border-lantern/60 bg-lantern/15 text-foreground"
+                            : "border-white/10 bg-white/5 text-foreground/85"
+                        }`}
+                      >
+                        <span
+                          className={`grid size-4 shrink-0 place-items-center rounded-full border text-[10px] transition-colors ${
+                            done
+                              ? "border-lantern bg-lantern text-primary-foreground"
+                              : "border-white/30 text-transparent"
+                          }`}
+                          aria-hidden
+                        >
+                          <Check className="size-2.5 stroke-[3]" />
+                        </span>
+                        <div className="min-w-0 leading-tight">
+                          <p className="truncate text-xs font-medium">{item.label}</p>
+                          <p className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
+                            <span className="hidden sm:inline">{item.hintDesktop}</span>
+                            <span className="sm:hidden">{item.hintMobile}</span>
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {/* ---------------- Bottom entrance prompt OR responsive curatorial plaque ---------------- */}
           {!entered ? (
-            <footer className="container-editorial pointer-events-none relative z-10 pb-6 sm:pb-8">
-              <div className="pointer-events-auto mx-auto flex max-w-xl flex-col items-center gap-3 rounded-2xl border border-white/12 bg-[#161210]/90 px-6 py-5 text-center shadow-lifted backdrop-blur-md">
-                <p className="eyebrow">Grand Entrance · {items.length} Works Inside</p>
-                <h2 className="font-display text-2xl text-foreground sm:text-3xl">
+            <footer className="container-editorial pointer-events-none relative z-10 pb-4 sm:pb-7">
+              <div className="pointer-events-auto mx-auto flex max-w-lg flex-col items-center gap-2.5 rounded-2xl border border-white/12 bg-[#161210]/92 px-5 py-4 text-center shadow-lifted backdrop-blur-md sm:gap-3 sm:px-6 sm:py-5">
+                <p className="eyebrow text-[10px] sm:text-[11px]">
+                  Grand Entrance · {items.length} Works Inside
+                </p>
+                <h2 className="font-display text-xl text-foreground sm:text-3xl">
                   Welcome to the Exhibition Hall
                 </h2>
-                <p className="text-sm text-muted-foreground">
+                <p className="hidden text-sm text-muted-foreground sm:block">
                   Open the double doors to step onto the red carpet and walk through the sunlit gallery.
                 </p>
                 <button
                   type="button"
                   onClick={handleEnter}
-                  className="mt-1 inline-flex items-center gap-2.5 rounded-full bg-lantern px-7 py-3 text-sm font-semibold text-primary-foreground shadow-lantern transition-transform duration-200 hover:-translate-y-0.5 hover:bg-lantern-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="mt-0.5 inline-flex items-center gap-2 rounded-full bg-lantern px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-lantern transition-transform duration-200 hover:-translate-y-0.5 hover:bg-lantern-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-7 sm:py-3"
                 >
                   <DoorOpen className="size-4" aria-hidden />
                   Open Doors &amp; Enter
                 </button>
-                <p className="font-mono text-[11px] text-muted-foreground/85">
-                  Or click the double doors directly · Scroll forward · Press W
+                <p className="font-mono text-[10px] text-muted-foreground/85 sm:text-[11px]">
+                  Tap the double doors · Scroll forward · Press W
                 </p>
               </div>
             </footer>
           ) : (
             activeProject && (
-              <footer className="container-editorial pointer-events-none relative z-10 pb-5 sm:pb-7">
-                <div className="pointer-events-auto flex flex-col gap-4 rounded-2xl border border-white/12 bg-[#161210]/90 px-5 py-4 shadow-lifted backdrop-blur-md sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+              <footer className="container-editorial pointer-events-none relative z-10 pb-3.5 sm:pb-6">
+                <div className="pointer-events-auto flex flex-col gap-3 rounded-2xl border border-white/12 bg-[#161210]/92 px-4 py-3 shadow-lifted backdrop-blur-md sm:gap-4 sm:px-6 sm:py-4 lg:flex-row lg:items-center lg:justify-between">
                   {/* Active exhibit plaque */}
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs text-lantern">
                         No.{numberLabel} <span className="text-muted-foreground">/ {totalLabel}</span>
                       </span>
-                      <span aria-hidden className="h-1 w-1 rounded-full bg-border" />
-                      <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                      <span aria-hidden className="h-1 w-1 rounded-full bg-white/25" />
+                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground sm:text-[11px]">
                         {safeIndex % 2 === 0 ? "Left wall" : "Right wall"} · {activeProject.category} · {projectYear(activeProject)}
                       </span>
                       {activeProject.status && (
@@ -221,7 +387,7 @@ export default function ProjectGallery() {
                       )}
                     </div>
 
-                    <h2 className="mt-1 truncate font-display text-xl text-foreground sm:text-2xl">
+                    <h2 className="mt-0.5 truncate font-display text-lg text-foreground sm:mt-1 sm:text-2xl">
                       {activeProject.title}
                     </h2>
 
@@ -230,18 +396,58 @@ export default function ProjectGallery() {
                     </p>
                   </div>
 
-                  {/* Actions + scrubber + arrows */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 lg:shrink-0">
+                  {/* Actions + mobile hold-to-walk buttons + desktop jump dots & arrows */}
+                  <div className="flex items-center justify-between gap-2 sm:gap-3 lg:shrink-0">
                     <button
                       type="button"
                       onClick={() => setOpen(activeProject)}
-                      className="inline-flex items-center gap-2 rounded-full bg-lantern px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lantern transition-transform duration-200 hover:-translate-y-0.5 hover:bg-lantern-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-lantern px-4 py-2 text-xs font-semibold text-primary-foreground shadow-lantern transition-transform duration-200 hover:-translate-y-0.5 hover:bg-lantern-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
                     >
                       Inspect notes
-                      <ArrowUpRight className="size-4" aria-hidden />
+                      <ArrowUpRight className="size-3.5 sm:size-4" aria-hidden />
                     </button>
 
-                    {/* Exhibit jump dots */}
+                    {/* Mobile touch hold-to-walk Forward (↑) & Back (↓) controls */}
+                    <div className="flex items-center gap-1.5 sm:hidden">
+                      <button
+                        type="button"
+                        aria-label="Hold to walk backward"
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          setMobileWalkDir(-1);
+                        }}
+                        onPointerUp={() => setMobileWalkDir(0)}
+                        onPointerLeave={() => setMobileWalkDir(0)}
+                        onPointerCancel={() => setMobileWalkDir(0)}
+                        className={`grid size-9 place-items-center rounded-full border text-foreground transition-colors ${
+                          mobileWalkDir === -1
+                            ? "border-lantern bg-lantern text-primary-foreground"
+                            : "border-white/20 bg-white/8 active:border-lantern"
+                        }`}
+                      >
+                        <ArrowDown className="size-4" aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Hold to walk forward"
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          setMobileWalkDir(1);
+                        }}
+                        onPointerUp={() => setMobileWalkDir(0)}
+                        onPointerLeave={() => setMobileWalkDir(0)}
+                        onPointerCancel={() => setMobileWalkDir(0)}
+                        className={`grid size-9 place-items-center rounded-full border text-foreground transition-colors ${
+                          mobileWalkDir === 1
+                            ? "border-lantern bg-lantern text-primary-foreground"
+                            : "border-white/20 bg-white/8 active:border-lantern"
+                        }`}
+                      >
+                        <ArrowUp className="size-4" aria-hidden />
+                      </button>
+                    </div>
+
+                    {/* Desktop exhibit jump dots */}
                     <div className="hidden items-center gap-1.5 sm:flex" role="tablist" aria-label="Jump to exhibit">
                       {items.map((p, idx) => (
                         <button
@@ -260,14 +466,14 @@ export default function ProjectGallery() {
                       ))}
                     </div>
 
-                    {/* Prev / Next arrows */}
-                    <div className="flex items-center gap-2">
+                    {/* Desktop Prev / Next arrows */}
+                    <div className="hidden items-center gap-2 sm:flex">
                       <button
                         type="button"
                         onClick={() => step(-1)}
                         disabled={safeIndex <= 0}
                         aria-label="Previous piece"
-                        className="grid size-10 place-items-center rounded-full border border-border bg-surface/70 text-foreground transition-colors hover:border-lantern hover:text-lantern disabled:opacity-35 disabled:hover:border-border disabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                        className="grid size-10 place-items-center rounded-full border border-white/15 bg-white/5 text-foreground transition-colors hover:border-lantern hover:text-lantern disabled:opacity-35 disabled:hover:border-white/15 disabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         <ArrowLeft className="size-4" aria-hidden />
                       </button>
@@ -276,19 +482,12 @@ export default function ProjectGallery() {
                         onClick={() => step(1)}
                         disabled={safeIndex >= items.length - 1}
                         aria-label="Next piece"
-                        className="grid size-10 place-items-center rounded-full border border-border bg-surface/70 text-foreground transition-colors hover:border-lantern hover:text-lantern disabled:opacity-35 disabled:hover:border-border disabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                        className="grid size-10 place-items-center rounded-full border border-white/15 bg-white/5 text-foreground transition-colors hover:border-lantern hover:text-lantern disabled:opacity-35 disabled:hover:border-white/15 disabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         <ArrowRight className="size-4" aria-hidden />
                       </button>
                     </div>
                   </div>
-                </div>
-
-                <div className="mt-2.5 flex justify-center">
-                  <p className="inline-flex items-center justify-center gap-2 rounded-full border border-white/12 bg-[#161210]/85 px-4 py-1 text-center font-mono text-[11px] text-foreground/85 backdrop-blur-md">
-                    <MoveHorizontal className="size-3.5 text-lantern" aria-hidden />
-                    Scroll or W / S to walk straight · Drag or A / D to look left &amp; right · Walk through end arch to loop
-                  </p>
                 </div>
               </footer>
             )
@@ -299,60 +498,44 @@ export default function ProjectGallery() {
         <section aria-labelledby="gallery-title" className="relative pt-nav">
           <div aria-hidden className="lantern-halo pointer-events-none absolute -top-40 left-1/4 h-96 w-1/2 opacity-50" />
 
-          <header className="container-editorial relative pb-10 pt-10 lg:flex lg:items-end lg:justify-between lg:gap-10">
-            <div>
-              <p className="eyebrow">Selected works · {items.length} on view</p>
-              <h1 id="gallery-title" className="mt-3 font-display text-display-md text-foreground lg:text-display-sm">
-                The <span className="text-lantern-gradient italic">gallery</span>
-              </h1>
-              <p className="mt-3 max-w-prose text-muted-foreground">
-                Things I&apos;ve built, hung like prints on a studio wall. Click any piece to read its notes.
-              </p>
-            </div>
-
-            <div className="mt-6 flex flex-wrap items-center gap-2 lg:mt-0 lg:shrink-0">
-              <div role="group" aria-label="Filter by category" className="flex gap-2 overflow-x-auto pb-1">
-                {FILTERS.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    aria-pressed={filter === f.id}
-                    onClick={() => chooseFilter(f.id)}
-                    className={`shrink-0 rounded-full border px-4 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                      filter === f.id
-                        ? "border-lantern bg-lantern text-primary-foreground"
-                        : "border-border text-foreground/80 hover:border-lantern/60 hover:text-foreground"
-                    }`}
-                  >
-                    {f.id}
-                    <span className="ml-1.5 font-mono text-[11px] opacity-70">{f.count}</span>
-                  </button>
-                ))}
+          <header className="container-editorial relative pb-10 pt-6 sm:pt-8">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#161210]/92 px-4 py-3 shadow-lifted sm:px-6 sm:py-4">
+              <div className="min-w-0">
+                <p className="eyebrow text-[10px] sm:text-[11px]">
+                  Selected works · {items.length} on view
+                </p>
+                <h1 id="gallery-title" className="mt-0.5 truncate font-display text-xl text-foreground sm:text-3xl">
+                  The <span className="text-lantern-gradient italic">gallery</span>
+                </h1>
               </div>
 
-              <div
-                role="group"
-                aria-label="Gallery view mode"
-                className="inline-flex rounded-full border border-border bg-surface/70 p-0.5"
-              >
-                <button
-                  type="button"
-                  aria-pressed={false}
-                  onClick={() => setMode("3d")}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              <div className="flex shrink-0 items-center gap-2">
+                <CategoryDropdown value={filter} onChange={chooseFilter} />
+
+                <div
+                  role="group"
+                  aria-label="Gallery view mode"
+                  className="inline-flex rounded-full border border-white/15 bg-black/35 p-0.5"
                 >
-                  <Box className="size-3.5" aria-hidden />
-                  3D
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={true}
-                  onClick={() => setMode("wall")}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-lantern px-3 py-1 text-xs font-medium text-primary-foreground"
-                >
-                  <LayoutGrid className="size-3.5" aria-hidden />
-                  Wall
-                </button>
+                  <button
+                    type="button"
+                    aria-pressed={false}
+                    onClick={() => setMode("3d")}
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:px-3"
+                  >
+                    <Box className="size-3.5" aria-hidden />
+                    <span>3D</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={true}
+                    onClick={() => setMode("wall")}
+                    className="inline-flex items-center gap-1 rounded-full bg-lantern px-2.5 py-1 text-xs font-medium text-primary-foreground sm:px-3"
+                  >
+                    <LayoutGrid className="size-3.5" aria-hidden />
+                    <span className="hidden sm:inline">Wall</span>
+                  </button>
+                </div>
               </div>
             </div>
           </header>

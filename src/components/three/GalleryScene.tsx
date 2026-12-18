@@ -38,6 +38,8 @@ export interface GalleryScrollState {
   lastWalkAt: number;
 }
 
+export type GalleryGesture = "forward" | "backward" | "lookLeft" | "lookRight";
+
 export interface GallerySceneProps {
   projects: readonly Project[];
   scrollRef: React.MutableRefObject<GalleryScrollState>;
@@ -49,6 +51,8 @@ export interface GallerySceneProps {
   onEnter: () => void;
   /** Called when the visitor walks through the glowing exit arch at the end of the hall to loop back to the entrance. */
   onExitLoop: () => void;
+  /** Fires once per movement type as the visitor tries walking forward/backward and looking left/right. */
+  onGestureDone?: (gesture: GalleryGesture) => void;
   onActiveChange: (index: number) => void;
   onFocusIndex: (index: number) => void;
   onSelectProject: (project: Project) => void;
@@ -238,6 +242,7 @@ export default function GalleryScene({
   quality = "high",
   onEnter,
   onExitLoop,
+  onGestureDone,
   onActiveChange,
   onFocusIndex,
   onSelectProject,
@@ -247,6 +252,7 @@ export default function GalleryScene({
   const pointerNdc = useRef({ x: 0, y: 0 });
   const entryProgress = useRef(entered ? 1 : 0);
   const loopingRef = useRef(false);
+  const doneGesturesRef = useRef<Set<GalleryGesture>>(new Set());
   const travelerLightRef = useRef<THREE.PointLight>(null);
 
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -351,6 +357,21 @@ export default function GalleryScene({
 
     const rawVel = dt > 0 ? (s.current - prev) / dt : 0;
     s.velocity = reducedMotion ? 0 : THREE.MathUtils.lerp(s.velocity, rawVel, Math.min(1, dt * 9));
+
+    // Report real-time movement milestones once each for the interactive onboarding checklist
+    if (entered && entryProgress.current > 0.7 && onGestureDone) {
+      const done = doneGesturesRef.current;
+      const mark = (g: GalleryGesture) => {
+        if (!done.has(g)) {
+          done.add(g);
+          onGestureDone(g);
+        }
+      };
+      if (rawVel > 0.14) mark("forward");
+      if (rawVel < -0.14) mark("backward");
+      if (s.yaw > 0.22) mark("lookLeft");
+      if (s.yaw < -0.22) mark("lookRight");
+    }
 
     if (entered) {
       const rounded = THREE.MathUtils.clamp(Math.round(s.current), 0, maxIndex);
