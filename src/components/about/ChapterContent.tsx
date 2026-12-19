@@ -53,7 +53,7 @@ function AboutMe() {
   const spoken = skills.find((s) => s.id === "spoken")?.skills ?? [];
   return (
     <>
-      <div className="space-y-4 text-base leading-relaxed text-muted-foreground md:text-[1.05rem]">
+      <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
         {profile.bio.map((p) => (
           <p key={p}>{p}</p>
         ))}
@@ -116,7 +116,7 @@ function TechStack() {
   const maxCount = techInProjects[0]?.count ?? 1;
   return (
     <>
-      <p className="text-base leading-relaxed text-muted-foreground md:text-[1.05rem]">
+      <p className="text-sm leading-relaxed text-muted-foreground">
         The tools I reach for when building for the web, and what actually shipped in my projects.
       </p>
 
@@ -168,7 +168,7 @@ function TechStack() {
 function DesignVisuals() {
   return (
     <>
-      <p className="text-base leading-relaxed text-muted-foreground md:text-[1.05rem]">
+      <p className="text-sm leading-relaxed text-muted-foreground">
         Alongside code, I design: social media feeds, infographics and interfaces. My infographic work has placed in{" "}
         <strong className="font-semibold text-foreground">{designWins.length} competitions</strong>.
       </p>

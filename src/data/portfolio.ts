@@ -230,7 +230,7 @@ export const skills: readonly SkillCategory[] = [
   {
     id: "spoken",
     title: "Languages",
-    skills: ["Indonesian (Native)", "English (Professional)", "German (Basic)"],
+    skills: ["Indonesian (Native)", "English (Professional)"],
   },
 ];
 
@@ -283,18 +283,6 @@ export const experience: readonly Experience[] = [
         period: "Feb 2025 – Dec 2025",
         description:
           "Served as the Person in Charge (PIC) for the Road to GAG Community Service activity themed “Little Leaders Project: Healthy, Clever, and Empowered,” in collaboration with children from the Nyala Litera Community at Parangkusumo Beach.",
-      },
-    ],
-  },
-  {
-    organization: "Lost & Found Management System – Independent Project",
-    period: "May 2026",
-    roles: [
-      {
-        title: "Full-Stack Web Developer",
-        period: "May 2026",
-        description:
-          "Designed and built a full-stack Lost and Found Management System using PHP, MySQL, CSS, and Docker, featuring public item browsing and detail views alongside an authenticated admin dashboard for full CRUD item management.",
       },
     ],
   },
@@ -372,7 +360,7 @@ export const projects: readonly Project[] = [
     role: "Full-Stack Developer",
     duration: "May 2026",
     description:
-      "A full-stack Lost and Found Management System built with PHP and MySQL. Features public item browsing and detail pages alongside an authenticated admin dashboard supporting full CRUD operations to add, edit, manage, and remove reported items.",
+      "A full-stack Lost and Found Management System built with PHP and MySQL as a final project for the Software Engineering Workshop course. Features public item browsing and detail pages alongside an authenticated admin dashboard supporting full CRUD operations to add, edit, manage, and remove reported items.",
     tech: ["PHP", "MySQL", "CSS", "Docker"],
     codeUrl: "https://github.com/diayuunr/lost-n-found",
     image: { src: `${IMG}/lost-n-found-landing.jpg`, alt: "Lost and Found Management System landing page" },
