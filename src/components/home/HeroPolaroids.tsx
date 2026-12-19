@@ -31,8 +31,8 @@ const PHOTOS: readonly PolaroidPhoto[] = [
   {
     id: "himakom",
     src: "/images/hero/diayu-portrait-pdh.jpg",
-    alt: `Portrait of ${profile.shortName} wearing the HIMAKOM uniform`,
-    caption: "Himakom · UGM",
+    alt: `Portrait of ${profile.shortName} wearing the Computer Science UGM uniform`,
+    caption: "Computer Science UGM",
     frameCode: "02 / 02",
     filmStamp: "35MM · 02A",
     tapeClass: "-top-3 left-[44%] -translate-x-1/2 rotate-4",

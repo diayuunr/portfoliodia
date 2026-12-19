@@ -21,9 +21,22 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Contact", href: "/#contact" },
 ];
 
-function isActive(pathname: string, href: string): boolean {
-  if (href.includes("#")) return false; // in-page anchors never mark a route active
-  if (href === "/") return pathname === "/";
+/** Home-page sections mapped in document order to their corresponding nav item href. */
+const HOME_SECTIONS: ReadonlyArray<{ id: string; href: string }> = [
+  { id: "about", href: "/#about" },
+  { id: "gallery", href: "/projects" },
+  { id: "contact", href: "/#contact" },
+];
+
+/**
+ * Determines whether a navigation item should be highlighted as active.
+ * On the home route (`/`), uses the scroll-spied `activeHomeHref`; on other
+ * routes, matches by pathname.
+ */
+function isActive(pathname: string, href: string, activeHomeHref: string): boolean {
+  if (pathname === "/") return href === activeHomeHref;
+  if (href.includes("#")) return false;
+  if (href === "/") return false;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -31,13 +44,41 @@ export default function Navbar() {
   const pathname = usePathname() ?? "/";
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [activeHomeHref, setActiveHomeHref] = useState<string>("/");
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    const updateScrollState = () => {
+      setScrolled(window.scrollY > 12);
+
+      if (pathname !== "/") return;
+
+      // Always highlight Contact when the visitor reaches the bottom of the page.
+      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
+      if (nearBottom && document.getElementById("contact")) {
+        setActiveHomeHref("/#contact");
+        return;
+      }
+
+      const probeY = window.innerHeight * 0.38;
+      let current = "/";
+      for (const section of HOME_SECTIONS) {
+        const el = document.getElementById(section.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= probeY) {
+          current = section.href;
+        }
+      }
+      setActiveHomeHref(current);
+    };
+
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [pathname]);
 
   // Close the mobile menu on navigation and on Escape.
   useEffect(() => setOpen(false), [pathname]);
@@ -60,14 +101,21 @@ export default function Navbar() {
     return () => cancelAnimationFrame(raf);
   }, [pathname]);
 
-  /** Handles hash navigation cleanly on the home page even on repeat clicks. */
+  /** Handles hash and Home top-scroll navigation cleanly on the home page. */
   const handleNavClick = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
-    if (href.startsWith("/#") && pathname === "/") {
+    if (href === "/" && pathname === "/") {
+      e.preventDefault();
+      setOpen(false);
+      setActiveHomeHref("/");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (window.location.hash) window.history.replaceState(null, "", "/");
+    } else if (href.startsWith("/#") && pathname === "/") {
       const id = href.slice(2);
       const target = document.getElementById(id);
       if (target) {
         e.preventDefault();
         setOpen(false);
+        setActiveHomeHref(href);
         target.scrollIntoView({ behavior: "smooth", block: "start" });
         window.history.replaceState(null, "", `/#${id}`);
       }
@@ -107,7 +155,7 @@ export default function Navbar() {
         {/* Desktop */}
         <ul className="hidden items-center gap-1 md:flex">
           {NAV_ITEMS.map((item) => {
-            const active = isActive(pathname, item.href);
+            const active = isActive(pathname, item.href, activeHomeHref);
             const Icon = item.icon;
             return (
               <li key={item.href}>
@@ -160,7 +208,7 @@ export default function Navbar() {
           >
             <ul className="container-editorial flex flex-col py-4">
               {NAV_ITEMS.map((item, i) => {
-                const active = isActive(pathname, item.href);
+                const active = isActive(pathname, item.href, activeHomeHref);
                 const Icon = item.icon;
                 return (
                   <motion.li
