@@ -681,7 +681,7 @@ function MugAndFrame({ reducedMotion }: { reducedMotion: boolean }) {
         ))}
       </group>
 
-      {/* Photo frame with the site's elephant mascot */}
+      {/* Framed personal portrait on the desk */}
       <group position={[0.28, 0, -0.5]} rotation={[0, -0.35, 0]}>
         <group rotation={[-0.12, 0, 0]}>
           <RoundedBox args={[0.42, 0.5, 0.04]} radius={0.015} smoothness={2} position={[0, 0.25, 0]}>
@@ -703,9 +703,42 @@ function MugAndFrame({ reducedMotion }: { reducedMotion: boolean }) {
   );
 }
 
+const DESK_PHOTO_SRC = "/images/about/desk-portrait.jpg";
+const FRAME_PHOTO_W = 0.3;
+const FRAME_PHOTO_H = 0.38;
+
+/**
+ * Renders Diayu's portrait inside the 3D desk photo frame with aspect-ratio-preserving
+ * cover crop UVs so the image fills the 4:5 portrait frame without stretching.
+ */
 function FramePhoto() {
-  const photo = useTexture(profile.favicon);
-  photo.colorSpace = SRGBColorSpace;
+  const source = useTexture(DESK_PHOTO_SRC);
+
+  const cropped = useMemo(() => {
+    const tex = source.clone();
+    tex.colorSpace = SRGBColorSpace;
+    tex.anisotropy = 4;
+
+    const img = tex.image as { width?: number; height?: number } | undefined;
+    if (img?.width && img?.height) {
+      const imgAspect = img.width / img.height;
+      const frameAspect = FRAME_PHOTO_W / FRAME_PHOTO_H;
+      if (imgAspect > frameAspect) {
+        const repeatX = frameAspect / imgAspect;
+        tex.repeat.set(repeatX, 1);
+        tex.offset.set((1 - repeatX) / 2, 0);
+      } else {
+        const repeatY = imgAspect / frameAspect;
+        tex.repeat.set(1, repeatY);
+        tex.offset.set(0, (1 - repeatY) / 2);
+      }
+    }
+    tex.needsUpdate = true;
+    return tex;
+  }, [source]);
+
+  useEffect(() => () => cropped.dispose(), [cropped]);
+
   return (
     <>
       <mesh position={[0, 0.25, 0.021]}>
@@ -713,8 +746,8 @@ function FramePhoto() {
         <Matte color={C.cream} roughness={0.9} />
       </mesh>
       <mesh position={[0, 0.25, 0.023]}>
-        <planeGeometry args={[0.28, 0.28]} />
-        <meshBasicMaterial map={photo} transparent toneMapped={false} />
+        <planeGeometry args={[FRAME_PHOTO_W, FRAME_PHOTO_H]} />
+        <meshBasicMaterial map={cropped} toneMapped={false} />
       </mesh>
     </>
   );
