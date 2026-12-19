@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import ContactFooter from "@/components/ContactFooter";
+import SpotifyVinylPlayer from "@/components/SpotifyVinylPlayer";
 import { profile } from "@/data/portfolio";
 import "./globals.css";
 
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Navbar />
         <main id="main">{children}</main>
         <ContactFooter />
+        <SpotifyVinylPlayer />
       </body>
     </html>
   );
