@@ -102,7 +102,7 @@ export interface Achievement {
   organization?: string;
   description?: string;
   highlights?: readonly string[];
-  kind: "award" | "competition";
+  kind: "award" | "competition" | "tech-competition";
 }
 
 export interface VolunteerItem {
@@ -286,6 +286,18 @@ export const experience: readonly Experience[] = [
       },
     ],
   },
+  {
+    organization: "Lost & Found Management System – Independent Project",
+    period: "May 2026",
+    roles: [
+      {
+        title: "Full-Stack Web Developer",
+        period: "May 2026",
+        description:
+          "Designed and built a full-stack Lost and Found Management System using PHP, MySQL, CSS, and Docker, featuring public item browsing and detail views alongside an authenticated admin dashboard for full CRUD item management.",
+      },
+    ],
+  },
 ];
 
 export const projects: readonly Project[] = [
@@ -350,6 +362,26 @@ export const projects: readonly Project[] = [
       "Interactive risk heatmap by area and time",
       "Safe-route check between two points",
       "Three AI agents for report verification, risk prediction and route advice",
+    ],
+    featured: true,
+  },
+  {
+    slug: "lost-n-found",
+    category: "Web Development",
+    title: "Lost & Found Management System",
+    role: "Full-Stack Developer",
+    duration: "May 2026",
+    description:
+      "A full-stack Lost and Found Management System built with PHP and MySQL. Features public item browsing and detail pages alongside an authenticated admin dashboard supporting full CRUD operations to add, edit, manage, and remove reported items.",
+    tech: ["PHP", "MySQL", "CSS", "Docker"],
+    liveUrl: "https://lost-n-found.42web.io/",
+    codeUrl: "https://github.com/diayuunr/lost-n-found",
+    image: { src: "/placeholder.svg", alt: "Lost and Found Management System web application" },
+    features: [
+      "Full CRUD item management (add, edit, manage, and delete)",
+      "Public lost & found catalog and item detail pages",
+      "Authenticated admin dashboard and profile management",
+      "Backed by MySQL and containerized with Docker",
     ],
     featured: true,
   },
@@ -468,9 +500,9 @@ export const achievements: readonly Achievement[] = [
     kind: "competition",
   },
   {
-    title: "Winner – Trunodjoyo Creative Competition",
+    title: "Winner – Trunodjoyo Creative Competition 2026 (Vibe Code)",
     organization: "Universitas Trunodjoyo Madura",
-    kind: "competition",
+    kind: "tech-competition",
   },
   {
     title: "Runner Up – AGRIFUTURE 2026 Infographic Competition",

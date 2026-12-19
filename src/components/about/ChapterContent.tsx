@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Award, Briefcase, Code2, Globe, GraduationCap, Heart, MapPin, Quote, Trophy, Users } from "lucide-react";
 import { experience, highlights, profile, skills, volunteer } from "@/data/portfolio";
-import { awards, designTools, designWins, techInProjects, type ChapterId } from "./chapters";
+import { awards, designTools, designWins, techInProjects, techWins, type ChapterId } from "./chapters";
 
 /** Body content for each chapter, all sourced from src/data/portfolio.ts. */
 export default function ChapterContent({ id }: { id: ChapterId }) {
@@ -141,6 +141,24 @@ function TechStack() {
           ))}
         </ul>
       </Block>
+
+      {techWins.length > 0 && (
+        <Block title="Tech competitions">
+          <ol className="space-y-3">
+            {techWins.map((a) => (
+              <li key={a.title} className="card-warm flex items-start gap-4 p-4">
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lantern/15 text-lantern">
+                  <Trophy aria-hidden size={17} />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold leading-snug">{a.title}</p>
+                  {a.organization && <p className="mt-0.5 text-xs text-muted-foreground">{a.organization}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Block>
+      )}
     </>
   );
 }
@@ -188,16 +206,16 @@ function ExperienceTimeline() {
           {experience.map((org) => (
             <li key={org.organization} className="relative">
               <span aria-hidden className="absolute -left-[1.85rem] top-1 flex h-3 w-3 rounded-full border-2 border-background bg-lantern" />
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <div className="flex flex-col gap-0.5">
                 <h4 className="font-display text-lg leading-snug">{org.organization}</h4>
                 {org.period && <span className="font-mono text-xs text-muted-foreground">{org.period}</span>}
               </div>
               <ul className="mt-3 space-y-3">
                 {org.roles.map((r) => (
                   <li key={r.title} className="card-warm p-4">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <div className="flex flex-col gap-1">
                       <p className="flex items-center gap-2 text-sm font-semibold">
-                        <Briefcase aria-hidden size={14} className="text-lantern" />
+                        <Briefcase aria-hidden size={14} className="shrink-0 text-lantern" />
                         {r.title}
                       </p>
                       <span className="font-mono text-xs text-lantern">{r.period}</span>
@@ -215,10 +233,10 @@ function ExperienceTimeline() {
         <ul className="space-y-3">
           {volunteer.map((v) => (
             <li key={v.title} className="card-warm p-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <div className="flex flex-col gap-1">
                 <p className="text-sm font-semibold">{v.title}</p>
                 <span className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-                  <Globe aria-hidden size={12} />
+                  <Globe aria-hidden size={12} className="shrink-0" />
                   {v.location} · {v.date}
                 </span>
               </div>

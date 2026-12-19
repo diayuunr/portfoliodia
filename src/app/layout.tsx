@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Fraunces, IBM_Plex_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import ContactFooter from "@/components/ContactFooter";
 import SpotifyVinylPlayer from "@/components/SpotifyVinylPlayer";
@@ -14,7 +14,12 @@ const display = Fraunces({
   display: "swap",
 });
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+const mono = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: { default: `${profile.fullName} | ${profile.handle}`, template: `%s | ${profile.shortName}` },

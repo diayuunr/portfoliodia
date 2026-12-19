@@ -39,8 +39,11 @@ export const designTools: readonly string[] = skills
   .flatMap((c) => c.skills)
   .filter((s) => (DESIGN_TOOL_NAMES as readonly string[]).includes(s));
 
-/** Infographic and creative competition results. */
+/** Infographic and visual design competition results. */
 export const designWins = achievements.filter((a) => a.kind === "competition");
+
+/** Coding & software development competition results (e.g. Vibe Code). */
+export const techWins = achievements.filter((a) => a.kind === "tech-competition");
 
 /** Awards that are not competition placements (scholarship, best volunteer). */
 export const awards = achievements.filter((a) => a.kind === "award");
