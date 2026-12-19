@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Disc3, Pause, Play, Power } from "lucide-react";
+import { ChevronDown, Disc3, Music2, Pause, Play, Power, X } from "lucide-react";
 import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 
 const PLAYLIST_ID = "2ugHZxDlTuMiCVh01wzc1A";
@@ -154,9 +154,42 @@ export default function SpotifyVinylPlayer() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [apiReady, setApiReady] = useState(false);
   const [useFallback, setUseFallback] = useState(false);
+  const [showInvite, setShowInvite] = useState(false);
+  const [inviteDismissed, setInviteDismissed] = useState(false);
 
   const embedMountRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<SpotifyEmbedController | null>(null);
+
+  /** Safely pauses & destroys the Spotify controller and clears the imperative mount container. */
+  const teardownController = useCallback(() => {
+    const ctrl = controllerRef.current;
+    controllerRef.current = null;
+    if (ctrl) {
+      try {
+        ctrl.pause?.();
+      } catch {
+        // Ignore if the Spotify iframe is already detached
+      }
+      try {
+        ctrl.destroy?.();
+      } catch {
+        // Ignore if the Spotify iframe is already detached
+      }
+    }
+    if (embedMountRef.current) {
+      embedMountRef.current.replaceChildren();
+    }
+  }, []);
+
+  // Show a gentle invitation bubble next to the vinyl shortly after arrival
+  useEffect(() => {
+    if (inviteDismissed || panelOpen || enabled) {
+      setShowInvite(false);
+      return;
+    }
+    const id = window.setTimeout(() => setShowInvite(true), 1200);
+    return () => window.clearTimeout(id);
+  }, [inviteDismissed, panelOpen, enabled]);
 
   // Close panel on Escape key for keyboard accessibility
   useEffect(() => {
@@ -168,11 +201,11 @@ export default function SpotifyVinylPlayer() {
     return () => window.removeEventListener("keydown", onKey);
   }, [panelOpen]);
 
-  // Mount Spotify iFrame API controller once the user turns the player on
+  // Mount Spotify iFrame API controller into an imperative child slot (so Spotify's
+  // DOM replacement never conflicts with React's own virtual DOM tree on unmount).
   useEffect(() => {
     if (!enabled) {
-      controllerRef.current?.destroy?.();
-      controllerRef.current = null;
+      teardownController();
       setIsPlaying(false);
       setApiReady(false);
       setUseFallback(false);
@@ -183,16 +216,24 @@ export default function SpotifyVinylPlayer() {
     let fallbackTimer: number | undefined;
 
     const mountController = (api: SpotifyIframeApi) => {
-      const target = embedMountRef.current;
-      if (cancelled || !target) return;
-      target.innerHTML = "";
+      const container = embedMountRef.current;
+      if (cancelled || !container) return;
+
+      // Create an isolated child slot because Spotify replaces the target node with an <iframe>.
+      const slot = document.createElement("div");
+      container.replaceChildren(slot);
+
       try {
         api.createController(
-          target,
+          slot,
           { uri: PLAYLIST_URI, width: "100%", height: 352, theme: "dark" },
           (controller) => {
             if (cancelled) {
-              controller.destroy?.();
+              try {
+                controller.destroy?.();
+              } catch {
+                // Ignore teardown race
+              }
               return;
             }
             controllerRef.current = controller;
@@ -242,10 +283,13 @@ export default function SpotifyVinylPlayer() {
     return () => {
       cancelled = true;
       if (fallbackTimer) window.clearTimeout(fallbackTimer);
+      teardownController();
     };
-  }, [enabled]);
+  }, [enabled, teardownController]);
 
   const handleDiscClick = useCallback(() => {
+    setInviteDismissed(true);
+    setShowInvite(false);
     if (!enabled) {
       setEnabled(true);
       setPanelOpen(true);
@@ -260,14 +304,20 @@ export default function SpotifyVinylPlayer() {
       setPanelOpen(true);
       return;
     }
-    controllerRef.current?.togglePlay();
+    try {
+      controllerRef.current?.togglePlay();
+    } catch {
+      // Ignore if controller is mid-transition
+    }
   }, [enabled]);
 
   const handleTurnOff = useCallback(() => {
-    controllerRef.current?.pause();
+    teardownController();
     setEnabled(false);
     setIsPlaying(false);
-  }, []);
+    setApiReady(false);
+    setUseFallback(false);
+  }, [teardownController]);
 
   const shouldSpin = isPlaying && !reducedMotion;
 
@@ -377,44 +427,82 @@ export default function SpotifyVinylPlayer() {
         </div>
       </div>
 
-      {/* Floating Vinyl Record Toggle Button */}
-      <button
-        type="button"
-        onClick={handleDiscClick}
-        aria-expanded={panelOpen}
-        aria-label={
-          panelOpen
-            ? "Minimize playlistdia music player"
-            : isPlaying
-              ? "Open playlistdia (currently playing)"
-              : "Open playlistdia background music"
-        }
-        className="group pointer-events-auto relative flex cursor-pointer items-center justify-center rounded-full p-1 transition-transform duration-300 ease-out-soft hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lantern"
-      >
-        {/* Soft warm halo that glows gently when the record is spinning */}
-        <span
-          aria-hidden
-          className={`pointer-events-none absolute -inset-1.5 rounded-full bg-lantern/25 blur-md transition-opacity duration-500 ${
-            isPlaying ? "opacity-100" : "opacity-0 group-hover:opacity-55"
-          }`}
-        />
+      {/* Floating Vinyl Record + Inviting Speech Bubble */}
+      <div className="flex items-center gap-3">
+        {showInvite && !panelOpen && !enabled && (
+          <div
+            role="status"
+            className="glass-warm pointer-events-auto relative flex items-center gap-2 rounded-2xl border-lantern/35 py-2 pl-3.5 pr-2 shadow-soft animate-fade-up"
+          >
+            <button
+              type="button"
+              onClick={handleDiscClick}
+              className="flex cursor-pointer items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
+            >
+              <Music2 aria-hidden size={14} className="shrink-0 text-lantern" />
+              <span className="leading-tight">
+                <span className="block text-xs font-medium text-foreground">Need a soundtrack?</span>
+                <span className="block text-[11px] text-muted-foreground">Spin Diayu&apos;s playlist</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setInviteDismissed(true);
+                setShowInvite(false);
+              }}
+              aria-label="Dismiss music hint"
+              className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground/80 transition-colors hover:bg-surface hover:text-foreground"
+            >
+              <X size={12} aria-hidden />
+            </button>
 
-        {/* Vinyl Record SVG */}
-        <span className="relative block sm:hidden">
-          <VinylDisc spinning={shouldSpin} size={66} />
-        </span>
-        <span className="relative hidden sm:block">
-          <VinylDisc spinning={shouldSpin} size={78} />
-        </span>
+            {/* Little speech-bubble tail pointing toward the vinyl */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -right-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 border-r border-t border-lantern/35 bg-background/90"
+            />
+          </div>
+        )}
 
-        {/* Live playing indicator dot on bottom-right edge of the disc */}
-        <span
-          aria-hidden
-          className={`absolute bottom-1.5 right-1.5 flex size-3.5 items-center justify-center rounded-full border-2 border-background transition-colors duration-300 ${
-            isPlaying ? "bg-lantern shadow-[0_0_10px_var(--lantern)]" : enabled ? "bg-muted-foreground/70" : "bg-surface-raised"
-          }`}
-        />
-      </button>
+        <button
+          type="button"
+          onClick={handleDiscClick}
+          aria-expanded={panelOpen}
+          aria-label={
+            panelOpen
+              ? "Minimize playlistdia music player"
+              : isPlaying
+                ? "Open playlistdia (currently playing)"
+                : "Open playlistdia background music"
+          }
+          className="group pointer-events-auto relative flex cursor-pointer items-center justify-center rounded-full p-1 transition-transform duration-300 ease-out-soft hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lantern"
+        >
+          {/* Soft warm halo that glows gently when the record is spinning */}
+          <span
+            aria-hidden
+            className={`pointer-events-none absolute -inset-1.5 rounded-full bg-lantern/25 blur-md transition-opacity duration-500 ${
+              isPlaying ? "opacity-100" : "opacity-0 group-hover:opacity-55"
+            }`}
+          />
+
+          {/* Vinyl Record SVG */}
+          <span className="relative block sm:hidden">
+            <VinylDisc spinning={shouldSpin} size={66} />
+          </span>
+          <span className="relative hidden sm:block">
+            <VinylDisc spinning={shouldSpin} size={78} />
+          </span>
+
+          {/* Live playing indicator dot on bottom-right edge of the disc */}
+          <span
+            aria-hidden
+            className={`absolute bottom-1.5 right-1.5 flex size-3.5 items-center justify-center rounded-full border-2 border-background transition-colors duration-300 ${
+              isPlaying ? "bg-lantern shadow-[0_0_10px_var(--lantern)]" : enabled ? "bg-muted-foreground/70" : "bg-surface-raised"
+            }`}
+          />
+        </button>
+      </div>
     </aside>
   );
 }
