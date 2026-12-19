@@ -68,10 +68,10 @@ export default function HeroPolaroids() {
       </div>
 
       {/* Overlapping Polaroid stack */}
-      <div className="relative flex h-[360px] w-full max-w-[340px] items-center justify-center sm:h-[420px] sm:max-w-[400px] lg:h-[490px] lg:max-w-[470px]">
+      <div className="relative flex h-[350px] w-full max-w-[320px] items-center justify-center sm:h-[400px] sm:max-w-[360px] md:h-[410px] md:max-w-[340px] lg:h-[490px] lg:max-w-[460px]">
         {PHOTOS.map((photo, index) => {
           const isFront = index === frontIndex;
-          const xOffset = isFront ? 22 : -26;
+          const xOffset = isFront ? 20 : -24;
           const yOffset = isFront ? 14 : -16;
           const rotate = isFront ? 4.5 : -7.5;
 
@@ -107,7 +107,7 @@ export default function HeroPolaroids() {
                   ? { duration: 0.01 }
                   : { type: "spring", stiffness: 260, damping: 24, mass: 0.9 }
               }
-              className={`group absolute w-[228px] cursor-pointer rounded-[4px] border border-[#e3d7c3] bg-[#f4ede0] p-2.5 pb-10 text-left shadow-[0_26px_64px_-16px_rgba(0,0,0,0.68),0_4px_14px_rgba(0,0,0,0.32)] transition-[filter] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lantern sm:w-[264px] sm:p-3 sm:pb-11 lg:w-[300px] lg:p-3.5 lg:pb-12 ${
+              className={`group absolute w-[220px] cursor-pointer rounded-[4px] border border-[#e3d7c3] bg-[#f4ede0] p-2.5 pb-10 text-left shadow-[0_26px_64px_-16px_rgba(0,0,0,0.68),0_4px_14px_rgba(0,0,0,0.32)] transition-[filter] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lantern sm:w-[250px] sm:p-3 sm:pb-11 md:w-[230px] lg:w-[295px] lg:p-3.5 lg:pb-12 ${
                 isFront ? "brightness-100" : "brightness-[0.88] hover:brightness-95"
               }`}
             >
