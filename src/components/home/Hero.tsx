@@ -37,9 +37,12 @@ export default function Hero() {
             {profile.location}
           </p>
 
-          <h1 id="hero-title" className="text-[2.25rem] leading-[1.06] sm:text-display-md lg:text-display-lg animate-fade-up" style={stagger(1)}>
-            Hi, <span className="text-lantern-gradient italic">{profile.shortName}</span>
-            <br className="hidden sm:block" /> is here!
+          <h1
+            id="hero-title"
+            className="text-[2.25rem] leading-[1.06] sm:text-[2.6rem] md:whitespace-nowrap md:text-[clamp(1.95rem,3.3vw,3.25rem)] animate-fade-up"
+            style={stagger(1)}
+          >
+            Hi, <span className="text-lantern-gradient italic">{profile.shortName}</span> is here!
           </h1>
 
           <p
