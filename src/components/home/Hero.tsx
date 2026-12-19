@@ -24,7 +24,7 @@ export default function Hero() {
         <div className="grain absolute inset-0" />
       </div>
 
-      <div className="container-editorial grid min-h-dvh grid-cols-1 items-center gap-8 pb-14 pt-[calc(4.5rem+1.5rem)] md:grid-cols-2 md:gap-10 md:pb-0 md:pt-nav lg:gap-14">
+      <div className="container-editorial grid min-h-dvh grid-cols-1 items-center gap-5 pb-12 pt-[calc(4.5rem+0.75rem)] md:grid-cols-2 md:gap-10 md:pb-0 md:pt-nav lg:gap-14">
         {/* ---------------- Vintage Polaroid photo stack (Left on tablet/desktop, Top on phone) ---------------- */}
         <div className="flex w-full items-center justify-center">
           <HeroPolaroids />
@@ -32,18 +32,18 @@ export default function Hero() {
 
         {/* ---------------- Copy & CTAs (Right on tablet/desktop, Bottom on phone) ---------------- */}
         <div className="mx-auto flex max-w-xl flex-col items-center text-center md:mx-0 md:max-w-none md:items-start md:text-left">
-          <p className="eyebrow mb-5 flex items-center gap-2 animate-fade-up" style={stagger(0)}>
+          <p className="eyebrow mb-2.5 flex items-center gap-2 animate-fade-up md:mb-5" style={stagger(0)}>
             <MapPin aria-hidden size={13} />
             {profile.location}
           </p>
 
-          <h1 id="hero-title" className="text-display-md lg:text-display-lg animate-fade-up" style={stagger(1)}>
+          <h1 id="hero-title" className="text-[2.25rem] leading-[1.06] sm:text-display-md lg:text-display-lg animate-fade-up" style={stagger(1)}>
             Hi, <span className="text-lantern-gradient italic">{profile.shortName}</span>
             <br className="hidden sm:block" /> is here!
           </h1>
 
           <p
-            className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-sm text-foreground/85 animate-fade-up md:justify-start"
+            className="mt-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 font-mono text-xs text-foreground/85 animate-fade-up sm:text-sm md:mt-5 md:justify-start md:gap-x-3"
             style={stagger(2)}
           >
             <span>{primaryRole}</span>
@@ -55,35 +55,34 @@ export default function Hero() {
             )}
           </p>
 
-          {/* On phones the tagline drops below the CTAs so both buttons sit right under the photos. */}
           <p
-            className="mt-6 max-w-prose text-base leading-relaxed text-muted-foreground animate-fade-up max-md:order-1 md:text-lg"
+            className="mt-3.5 max-w-[36ch] text-sm leading-relaxed text-muted-foreground animate-fade-up sm:max-w-prose sm:text-base md:mt-6 md:text-lg"
             style={stagger(3)}
           >
             {profile.tagline}
           </p>
 
           <div
-            className="mt-7 flex w-full flex-col gap-3 lg:mt-9 animate-fade-up sm:w-auto sm:flex-row sm:gap-4"
+            className="mt-5 flex w-full max-w-sm flex-col gap-2.5 animate-fade-up sm:w-auto sm:max-w-none sm:flex-row sm:gap-4 md:mt-7 lg:mt-9"
             style={stagger(4)}
           >
             <Link
               href="/projects"
-              className="group inline-flex h-14 items-center justify-center gap-2.5 rounded-full bg-lantern px-7 text-base font-semibold text-primary-foreground shadow-lantern transition-[transform,background-color] duration-200 ease-out-soft hover:-translate-y-0.5 hover:bg-lantern-deep active:translate-y-0 sm:h-12"
+              className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-lantern px-6 text-sm font-semibold text-primary-foreground shadow-lantern transition-[transform,background-color] duration-200 ease-out-soft hover:-translate-y-0.5 hover:bg-lantern-deep active:translate-y-0 sm:px-7 sm:text-base"
             >
               Explore Gallery
-              <ArrowRight aria-hidden size={18} className="transition-transform duration-200 group-hover:translate-x-1" />
+              <ArrowRight aria-hidden size={17} className="transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
               href="/playground"
-              className="group inline-flex h-14 items-center justify-center gap-2.5 rounded-full border border-foreground/20 bg-surface/60 px-7 text-base font-semibold text-foreground backdrop-blur transition-[transform,border-color,background-color] duration-200 ease-out-soft hover:-translate-y-0.5 hover:border-lantern/60 hover:bg-surface-raised active:translate-y-0 sm:h-12"
+              className="group inline-flex h-12 items-center justify-center gap-2 rounded-full border border-foreground/20 bg-surface/60 px-6 text-sm font-semibold text-foreground backdrop-blur transition-[transform,border-color,background-color] duration-200 ease-out-soft hover:-translate-y-0.5 hover:border-lantern/60 hover:bg-surface-raised active:translate-y-0 sm:px-7 sm:text-base"
             >
-              <Gamepad2 aria-hidden size={18} className="text-lantern transition-transform duration-200 group-hover:rotate-[-8deg]" />
+              <Gamepad2 aria-hidden size={17} className="text-lantern transition-transform duration-200 group-hover:rotate-[-8deg]" />
               Play Interactive Mode
             </Link>
           </div>
 
-          <p className="mt-4 text-xs text-muted-foreground/80 animate-fade-up" style={stagger(5)}>
+          <p className="mt-4 hidden text-xs text-muted-foreground/80 animate-fade-up md:block" style={stagger(5)}>
             Gallery = my projects at a glance · Interactive Mode = a small 3D world to explore
           </p>
         </div>

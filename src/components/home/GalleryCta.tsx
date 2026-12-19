@@ -135,31 +135,36 @@ export default function GalleryCta() {
           opening ? "opacity-0" : "opacity-100"
         }`}
       >
-        <div className="container-editorial flex h-full flex-col justify-end pb-10 pt-[calc(4.5rem+1.5rem)] lg:justify-center lg:pb-0">
+        <div className="container-editorial flex h-full flex-col justify-end pb-20 pt-[calc(4.5rem+1rem)] sm:pb-10 lg:justify-center lg:pb-0 lg:pt-[calc(4.5rem+1.5rem)]">
           <div ref={copyRef} className="pointer-events-auto lg:ml-auto lg:w-[min(44vw,520px)]">
             <p className="eyebrow">Next stop · The gallery</p>
-            <h2 id="gallery-cta-title" className="mt-3 font-display text-display-sm text-foreground lg:mt-4 lg:text-display-md">
+            <h2 id="gallery-cta-title" className="mt-2 font-display text-[1.9rem] leading-[1.08] text-foreground sm:mt-3 sm:text-display-sm lg:mt-4 lg:text-display-md">
               Behind these doors, <span className="text-lantern-gradient italic">the work is on display.</span>
             </h2>
-            <p className="mt-4 max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base lg:mt-5 lg:text-lg">
-              Step through the grand doors and walk a sunlit corridor where every project hangs as a framed piece.
-              Look left and right, stop at whatever catches your eye, and click a frame to read its story.
+            <p className="mt-2.5 max-w-prose text-xs leading-relaxed text-muted-foreground sm:mt-3.5 sm:text-base lg:mt-5 lg:text-lg">
+              <span className="lg:hidden">
+                Walk a sunlit 3D corridor where every project hangs as a framed piece. Tap any frame to read its story.
+              </span>
+              <span className="hidden lg:inline">
+                Step through the grand doors and walk a sunlit corridor where every project hangs as a framed piece.
+                Look left and right, stop at whatever catches your eye, and click a frame to read its story.
+              </span>
             </p>
 
-            <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4 lg:mt-8">
+            <dl className="mt-4 flex flex-wrap items-start gap-x-6 gap-y-2.5 sm:mt-6 sm:gap-x-10 sm:gap-y-4 lg:mt-8">
               <div>
-                <dt className="eyebrow text-muted-foreground">On view</dt>
-                <dd className="mt-1 font-display text-3xl text-foreground lg:text-4xl">
+                <dt className="eyebrow text-[10px] text-muted-foreground sm:text-eyebrow">On view</dt>
+                <dd className="mt-0.5 font-display text-2xl text-foreground sm:mt-1 sm:text-3xl lg:text-4xl">
                   {String(projects.length).padStart(2, "0")}
                 </dd>
               </div>
-              <div>
-                <dt className="eyebrow text-muted-foreground">Wings</dt>
-                <dd className="mt-2 flex flex-wrap gap-2">
+              <div className="min-w-0 flex-1">
+                <dt className="eyebrow text-[10px] text-muted-foreground sm:text-eyebrow">Wings</dt>
+                <dd className="mt-1.5 flex flex-wrap gap-1.5 sm:mt-2 sm:gap-2">
                   {wings.map((w) => (
                     <span
                       key={w.id}
-                      className="rounded-full border border-border bg-surface/65 px-3 py-1 text-xs text-foreground/85 backdrop-blur-sm sm:text-sm"
+                      className="rounded-full border border-border bg-surface/65 px-2.5 py-0.5 text-[11px] text-foreground/85 backdrop-blur-sm sm:px-3 sm:py-1 sm:text-xs md:text-sm"
                     >
                       {w.id}
                     </span>
@@ -168,20 +173,21 @@ export default function GalleryCta() {
               </div>
             </dl>
 
-            <div className="mt-7 flex flex-wrap items-center gap-4 lg:mt-10 lg:gap-5">
+            <div className="mt-5 flex flex-col items-stretch gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 lg:mt-10 lg:gap-5">
               <Link
                 href="/projects"
                 onClick={onLinkClick}
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
-                className="group/btn inline-flex items-center gap-2.5 rounded-full bg-primary px-7 py-3.5 text-sm font-medium text-primary-foreground shadow-lantern transition-transform duration-300 ease-out-soft hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:text-base"
+                className="group/btn inline-flex items-center justify-center gap-2.5 rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground shadow-lantern transition-transform duration-300 ease-out-soft hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:px-7 sm:py-3.5 sm:text-base"
               >
                 <DoorOpen className="size-4" aria-hidden />
                 {opening ? "Stepping inside…" : "Open the doors"}
                 <ArrowRight className="size-4 transition-transform duration-300 group-hover/btn:translate-x-1" aria-hidden />
               </Link>
-              <span className="font-mono text-xs text-muted-foreground">
-                Or click the 3D doors directly
+              <span className="text-center font-mono text-[11px] text-muted-foreground sm:text-left sm:text-xs">
+                <span className="lg:hidden">Or tap the 3D doors above</span>
+                <span className="hidden lg:inline">Or click the 3D doors directly</span>
               </span>
             </div>
           </div>

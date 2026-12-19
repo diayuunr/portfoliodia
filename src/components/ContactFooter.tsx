@@ -54,7 +54,7 @@ function Lantern() {
     <div aria-hidden className="relative mx-auto flex w-24 flex-col items-center">
       <svg
         viewBox="0 0 96 144"
-        className="h-32 w-24 origin-top animate-float-slow overflow-visible drop-shadow-[0_0_28px_rgba(255,165,70,0.55)]"
+        className="h-24 w-20 origin-top animate-float-slow overflow-visible drop-shadow-[0_0_28px_rgba(255,165,70,0.55)] sm:h-32 sm:w-24"
         fill="none"
       >
         <defs>
@@ -146,17 +146,17 @@ export default function ContactFooter() {
     >
       <div aria-hidden className="lantern-halo absolute left-1/2 top-0 -z-10 h-[30rem] w-[min(48rem,100%)] -translate-x-1/2 opacity-50" />
 
-      <section className="container-editorial pb-20 pt-6 text-center sm:pb-24">
+      <section className="container-editorial pb-14 pt-4 text-center sm:pb-24 sm:pt-6">
         <Lantern />
 
-        <p className="eyebrow mt-10">Contact</p>
-        <h2 id="contact-title" className="mx-auto mt-4 max-w-3xl font-display text-display-md text-foreground">
+        <p className="eyebrow mt-6 sm:mt-10">Contact</p>
+        <h2 id="contact-title" className="mx-auto mt-3 max-w-3xl font-display text-[2.05rem] leading-[1.08] text-foreground sm:mt-4 sm:text-display-md">
           Let&apos;s build something <span className="text-lantern-gradient italic">warm</span> together.
         </h2>
-        <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">{contact.intro}</p>
+        <p className="mx-auto mt-3.5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:mt-5 sm:text-lg">{contact.intro}</p>
 
         {/* Email + copy */}
-        <div className="mx-auto mt-10 flex w-full max-w-xl flex-col items-stretch gap-2 rounded-2xl border border-border bg-surface/70 p-2 shadow-soft backdrop-blur sm:flex-row sm:items-center">
+        <div className="mx-auto mt-7 flex w-full max-w-xl flex-col items-stretch gap-2 rounded-2xl border border-border bg-surface/70 p-2 shadow-soft backdrop-blur sm:mt-10 sm:flex-row sm:items-center">
           <span className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left">
             <Mail className="size-4 shrink-0 text-lantern" aria-hidden />
             <span ref={emailRef} className="truncate font-mono text-sm text-foreground sm:text-base">
@@ -188,16 +188,16 @@ export default function ContactFooter() {
         </p>
 
         {/* Socials */}
-        <ul className="mt-8 flex flex-wrap justify-center gap-3" aria-label="Social links">
+        <ul className="mt-6 flex flex-wrap justify-center gap-2.5 sm:mt-8 sm:gap-3" aria-label="Social links">
           {links.map((s) => (
             <li key={s.href}>
               <a
                 href={s.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-2.5 rounded-full border border-border bg-surface/50 px-4 py-2.5 text-sm text-foreground transition-[border-color,color,transform,box-shadow] duration-300 ease-out-soft hover:-translate-y-0.5 hover:border-lantern hover:text-lantern hover:shadow-lantern focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="group inline-flex items-center gap-2 rounded-full border border-border bg-surface/50 px-3.5 py-2 text-xs text-foreground transition-[border-color,color,transform,box-shadow] duration-300 ease-out-soft hover:-translate-y-0.5 hover:border-lantern hover:text-lantern hover:shadow-lantern focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-2.5 sm:px-4 sm:py-2.5 sm:text-sm"
               >
-                <svg viewBox="0 0 16 16" aria-hidden className="size-4 fill-current">
+                <svg viewBox="0 0 16 16" aria-hidden className="size-3.5 fill-current sm:size-4">
                   {BRAND_ICONS[s.platform]}
                 </svg>
                 {PLATFORM_NAMES[s.platform] ?? s.label}
@@ -208,17 +208,17 @@ export default function ContactFooter() {
           ))}
         </ul>
 
-        <p className="mt-8 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-          <MapPin className="size-4 text-lantern" aria-hidden /> {contact.location}
+        <p className="mt-6 inline-flex items-center gap-1.5 text-xs text-muted-foreground sm:mt-8 sm:text-sm">
+          <MapPin className="size-3.5 text-lantern sm:size-4" aria-hidden /> {contact.location}
         </p>
-        <blockquote className="mx-auto mt-6 max-w-md font-display text-lg italic text-foreground/70">
+        <blockquote className="mx-auto mt-4 max-w-md font-display text-base italic text-foreground/70 sm:mt-6 sm:text-lg">
           &ldquo;{profile.quote}&rdquo;
         </blockquote>
       </section>
 
       {/* Bottom bar */}
       <div className="border-t border-border/70">
-        <div className="container-editorial flex flex-col items-center gap-5 py-6 text-sm text-muted-foreground md:flex-row md:justify-between">
+        <div className="container-editorial flex flex-col items-center gap-4 pb-24 pt-6 text-sm text-muted-foreground md:flex-row md:justify-between md:gap-5 md:py-6">
           <p className="font-mono text-xs text-foreground/80">{profile.logoText}</p>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2">

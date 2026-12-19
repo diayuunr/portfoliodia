@@ -118,33 +118,33 @@ export default function AboutSection() {
         inert={active !== null}
         className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${active ? "opacity-0" : "opacity-100"}`}
       >
-        <div className="container-editorial flex h-full flex-col justify-between pb-6 pt-[calc(4.5rem+2rem)] lg:justify-start lg:pt-[calc(4.5rem+4.5rem)]">
+        <div className="container-editorial flex h-full flex-col justify-between pb-20 pt-[calc(4.5rem+1rem)] sm:pb-8 lg:justify-start lg:pb-6 lg:pt-[calc(4.5rem+4.5rem)]">
           <div ref={titleRef} className="lg:w-[min(36vw,440px)]">
-            <p className="eyebrow mb-3">About &amp; Experience</p>
-            <h2 id="about-title" className="text-display-sm lg:text-display-md">
+            <p className="eyebrow mb-2 lg:mb-3">About &amp; Experience</p>
+            <h2 id="about-title" className="text-[1.95rem] leading-[1.08] sm:text-display-sm lg:text-display-md">
               Step into my <span className="text-lantern-gradient italic">studio</span>
             </h2>
-            <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground lg:mt-4 lg:text-base">
-              <MousePointerClick aria-hidden size={16} className="shrink-0 text-lantern" />
+            <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground sm:text-sm lg:mt-4 lg:text-base">
+              <MousePointerClick aria-hidden size={15} className="shrink-0 text-lantern lg:size-4" />
               <span className="hidden lg:inline">Click a numbered pin on the desk, or a chapter below.</span>
-              <span className="lg:hidden">Tap a number on the desk or below to open it.</span>
+              <span className="lg:hidden">Tap a pin or chapter below.</span>
             </p>
           </div>
 
           <nav ref={navRef} aria-label="Studio chapters" className="lg:mt-10 lg:w-[min(36vw,440px)]">
-            <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] lg:flex-col lg:gap-1 lg:overflow-visible">
+            <ul className="grid grid-cols-2 gap-2 lg:flex lg:flex-col lg:gap-1">
               {CHAPTERS.map((c) => (
-                <li key={c.id} className="shrink-0">
+                <li key={c.id} className="min-w-0">
                   <button
                     type="button"
                     onClick={() => open(c.id)}
-                    className="group pointer-events-auto flex items-center gap-3 rounded-full border border-border bg-surface/80 px-4 py-2.5 text-left text-sm backdrop-blur-md transition-colors hover:border-lantern/60 lg:w-full lg:rounded-xl lg:border-transparent lg:bg-transparent lg:px-3 lg:py-3 lg:backdrop-blur-none lg:hover:bg-surface/60"
+                    className="group pointer-events-auto flex w-full items-center gap-2.5 rounded-xl border border-border bg-surface/85 px-3 py-2 text-left text-xs backdrop-blur-md transition-colors hover:border-lantern/60 sm:gap-3 sm:px-3.5 sm:py-2.5 sm:text-sm lg:border-transparent lg:bg-transparent lg:px-3 lg:py-3 lg:backdrop-blur-none lg:hover:bg-surface/60"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lantern/15 font-mono text-[11px] font-semibold text-lantern transition-colors group-hover:bg-lantern group-hover:text-primary-foreground">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-lantern/15 font-mono text-[10px] font-semibold text-lantern transition-colors group-hover:bg-lantern group-hover:text-primary-foreground sm:h-7 sm:w-7 sm:text-[11px]">
                       {c.number}
                     </span>
-                    <span className="flex flex-col">
-                      <span className="whitespace-nowrap font-medium lg:font-display lg:text-lg">{c.title}</span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate font-medium lg:font-display lg:text-lg">{c.title}</span>
                       <span className="hidden text-xs text-muted-foreground lg:block">{c.teaser}</span>
                     </span>
                   </button>
@@ -201,7 +201,7 @@ export default function AboutSection() {
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-10 pt-5 lg:px-6">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-24 pt-5 lg:px-6 lg:pb-10">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={chapter.id}

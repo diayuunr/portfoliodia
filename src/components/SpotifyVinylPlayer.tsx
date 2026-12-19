@@ -324,7 +324,7 @@ export default function SpotifyVinylPlayer() {
   return (
     <aside
       aria-label="Background music playlist (playlistdia)"
-      className="pointer-events-none fixed bottom-5 right-5 z-overlay flex flex-col items-end gap-3"
+      className="pointer-events-none fixed bottom-4 right-4 z-overlay flex flex-col items-end gap-2.5 sm:bottom-5 sm:right-5 sm:gap-3"
     >
       {/* Expandable Turntable / Spotify Playlist Panel (kept mounted when minimized so music keeps playing) */}
       <div
@@ -428,21 +428,21 @@ export default function SpotifyVinylPlayer() {
       </div>
 
       {/* Floating Vinyl Record + Inviting Speech Bubble */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5 sm:gap-3">
         {showInvite && !panelOpen && !enabled && (
           <div
             role="status"
-            className="glass-warm pointer-events-auto relative flex items-center gap-2 rounded-2xl border-lantern/35 py-2 pl-3.5 pr-2 shadow-soft animate-fade-up"
+            className="glass-warm pointer-events-auto relative flex items-center gap-1.5 rounded-2xl border-lantern/35 py-1.5 pl-3 pr-1.5 shadow-soft animate-fade-up sm:gap-2 sm:py-2 sm:pl-3.5 sm:pr-2"
           >
             <button
               type="button"
               onClick={handleDiscClick}
               className="flex cursor-pointer items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern"
             >
-              <Music2 aria-hidden size={14} className="shrink-0 text-lantern" />
+              <Music2 aria-hidden size={13} className="shrink-0 text-lantern sm:size-3.5" />
               <span className="leading-tight">
-                <span className="block text-xs font-medium text-foreground">Need a soundtrack?</span>
-                <span className="block text-[11px] text-muted-foreground">Spin Diayu&apos;s playlist</span>
+                <span className="block text-[11px] font-medium text-foreground sm:text-xs">Need a soundtrack?</span>
+                <span className="block text-[10px] text-muted-foreground sm:text-[11px]">Spin Diayu&apos;s playlist</span>
               </span>
             </button>
             <button
@@ -488,7 +488,7 @@ export default function SpotifyVinylPlayer() {
 
           {/* Vinyl Record SVG */}
           <span className="relative block sm:hidden">
-            <VinylDisc spinning={shouldSpin} size={66} />
+            <VinylDisc spinning={shouldSpin} size={58} />
           </span>
           <span className="relative hidden sm:block">
             <VinylDisc spinning={shouldSpin} size={78} />

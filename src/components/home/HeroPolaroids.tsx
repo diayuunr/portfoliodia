@@ -59,7 +59,7 @@ export default function HeroPolaroids() {
       {/* Subtle 35mm film strip exposure header */}
       <div
         aria-hidden
-        className="mb-3 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground/75 lg:mb-4"
+        className="mb-2 flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground/75 md:mb-3 md:gap-3 lg:mb-4"
       >
         <span className="h-1.5 w-1.5 rounded-full bg-lantern shadow-[0_0_8px_var(--lantern)]" />
         <span>ISO 400</span>
@@ -68,11 +68,11 @@ export default function HeroPolaroids() {
       </div>
 
       {/* Overlapping Polaroid stack */}
-      <div className="relative flex h-[350px] w-full max-w-[320px] items-center justify-center sm:h-[400px] sm:max-w-[360px] md:h-[410px] md:max-w-[340px] lg:h-[490px] lg:max-w-[460px]">
+      <div className="relative flex h-[275px] w-full max-w-[270px] items-center justify-center sm:h-[340px] sm:max-w-[330px] md:h-[410px] md:max-w-[340px] lg:h-[490px] lg:max-w-[460px]">
         {PHOTOS.map((photo, index) => {
           const isFront = index === frontIndex;
-          const xOffset = isFront ? 20 : -24;
-          const yOffset = isFront ? 14 : -16;
+          const xOffset = isFront ? 18 : -22;
+          const yOffset = isFront ? 12 : -14;
           const rotate = isFront ? 4.5 : -7.5;
 
           return (
@@ -107,14 +107,14 @@ export default function HeroPolaroids() {
                   ? { duration: 0.01 }
                   : { type: "spring", stiffness: 260, damping: 24, mass: 0.9 }
               }
-              className={`group absolute w-[220px] cursor-pointer rounded-[4px] border border-[#e3d7c3] bg-[#f4ede0] p-2.5 pb-10 text-left shadow-[0_26px_64px_-16px_rgba(0,0,0,0.68),0_4px_14px_rgba(0,0,0,0.32)] transition-[filter] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lantern sm:w-[250px] sm:p-3 sm:pb-11 md:w-[230px] lg:w-[295px] lg:p-3.5 lg:pb-12 ${
+              className={`group absolute w-[176px] cursor-pointer rounded-[4px] border border-[#e3d7c3] bg-[#f4ede0] p-2 pb-8 text-left shadow-[0_26px_64px_-16px_rgba(0,0,0,0.68),0_4px_14px_rgba(0,0,0,0.32)] transition-[filter] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lantern sm:w-[218px] sm:p-2.5 sm:pb-10 md:w-[230px] md:p-3 md:pb-11 lg:w-[295px] lg:p-3.5 lg:pb-12 ${
                 isFront ? "brightness-100" : "brightness-[0.88] hover:brightness-95"
               }`}
             >
               {/* Translucent warm masking / washi tape strip */}
               <span
                 aria-hidden
-                className={`pointer-events-none absolute h-6 w-20 rounded-[1px] border border-[#d6c2a0]/45 bg-[#e6d5b8]/70 shadow-xs backdrop-blur-[1px] ${photo.tapeClass}`}
+                className={`pointer-events-none absolute h-5 w-16 rounded-[1px] border border-[#d6c2a0]/45 bg-[#e6d5b8]/70 shadow-xs backdrop-blur-[1px] sm:h-6 sm:w-20 ${photo.tapeClass}`}
               />
 
               {/* Analog film photo well */}
@@ -124,7 +124,7 @@ export default function HeroPolaroids() {
                   alt={photo.alt}
                   fill
                   priority
-                  sizes="(max-width: 640px) 228px, (max-width: 1024px) 264px, 300px"
+                  sizes="(max-width: 640px) 176px, (max-width: 1024px) 230px, 295px"
                   className={`object-cover ${photo.objectPosition} contrast-[1.03] saturate-[0.94] sepia-[0.07] transition-transform duration-500 ease-out group-hover:scale-[1.03]`}
                 />
 
@@ -141,18 +141,18 @@ export default function HeroPolaroids() {
                 {/* Classic 35mm camera date/frame stamp */}
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute bottom-2 right-2.5 font-mono text-[9px] font-medium tracking-[0.18em] text-[#f5b665]/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] sm:text-[10px]"
+                  className="pointer-events-none absolute bottom-1.5 right-2 font-mono text-[8px] font-medium tracking-[0.16em] text-[#f5b665]/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] sm:bottom-2 sm:right-2.5 sm:text-[10px]"
                 >
                   {photo.filmStamp}
                 </span>
               </div>
 
               {/* Warm Polaroid bottom chin: caption + frame number */}
-              <div className="mt-3 flex items-baseline justify-between gap-2 px-0.5 sm:mt-3.5">
-                <span className="font-display text-[15px] italic leading-none text-[#2a221c] sm:text-base">
+              <div className="mt-2 flex items-baseline justify-between gap-1.5 px-0.5 sm:mt-3 sm:gap-2">
+                <span className="truncate font-display text-[12px] italic leading-none text-[#2a221c] sm:text-[15px] md:text-base">
                   {photo.caption}
                 </span>
-                <span className="font-mono text-[10px] tracking-[0.14em] text-[#7c6d5c]">
+                <span className="shrink-0 font-mono text-[9px] tracking-[0.12em] text-[#7c6d5c] sm:text-[10px] sm:tracking-[0.14em]">
                   {photo.frameCode}
                 </span>
               </div>
@@ -165,11 +165,11 @@ export default function HeroPolaroids() {
       <button
         type="button"
         onClick={() => setFrontIndex((current) => (current + 1) % PHOTOS.length)}
-        className="glass-warm mt-2 inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs text-muted-foreground shadow-soft transition-colors hover:border-lantern/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lantern"
+        className="glass-warm mt-1.5 inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] text-muted-foreground shadow-soft transition-colors hover:border-lantern/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lantern sm:mt-2 sm:px-4 sm:py-2 sm:text-xs"
       >
-        <Camera aria-hidden size={14} className="text-lantern" />
+        <Camera aria-hidden size={13} className="text-lantern sm:size-3.5" />
         <span className="hidden sm:inline">Click a polaroid to flip the stack</span>
-        <span className="sm:hidden">Tap a polaroid to switch</span>
+        <span className="sm:hidden">Tap photo to switch</span>
       </button>
     </div>
   );
