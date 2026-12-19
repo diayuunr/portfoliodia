@@ -138,10 +138,10 @@ export default function GalleryCta() {
         <div className="container-editorial flex h-full flex-col justify-end pb-20 pt-[calc(4.5rem+1rem)] sm:pb-10 lg:justify-center lg:pb-0 lg:pt-[calc(4.5rem+1.5rem)]">
           <div ref={copyRef} className="pointer-events-auto lg:ml-auto lg:w-[min(44vw,520px)]">
             <p className="eyebrow">Next stop · The gallery</p>
-            <h2 id="gallery-cta-title" className="mt-2 font-display text-[1.9rem] leading-[1.08] text-foreground sm:mt-3 sm:text-display-sm lg:mt-4 lg:text-display-md">
+            <h2 id="gallery-cta-title" className="mt-2 font-display text-[1.65rem] leading-[1.1] text-foreground sm:mt-3 sm:text-[2.1rem] lg:mt-4 lg:text-display-sm">
               Behind these doors, <span className="text-lantern-gradient italic">the work is on display.</span>
             </h2>
-            <p className="mt-2.5 max-w-prose text-xs leading-relaxed text-muted-foreground sm:mt-3.5 sm:text-base lg:mt-5 lg:text-lg">
+            <p className="mt-2.5 max-w-prose text-[11px] leading-relaxed text-muted-foreground sm:mt-3.5 sm:text-sm lg:mt-5 lg:text-base">
               <span className="lg:hidden">
                 Walk a sunlit 3D corridor where every project hangs as a framed piece. Tap any frame to read its story.
               </span>

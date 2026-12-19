@@ -39,7 +39,7 @@ export default function Hero() {
 
           <h1
             id="hero-title"
-            className="text-[2.25rem] leading-[1.06] sm:text-display-md md:text-[clamp(2.35rem,4.1vw,4.15rem)] lg:whitespace-nowrap animate-fade-up"
+            className="text-[1.95rem] leading-[1.08] sm:text-display-sm md:text-[clamp(2.15rem,3.4vw,3.35rem)] lg:whitespace-nowrap animate-fade-up"
             style={stagger(1)}
           >
             Hi, <span className="text-lantern-gradient italic">{profile.shortName}</span> is here!
@@ -59,7 +59,7 @@ export default function Hero() {
           </p>
 
           <p
-            className="mt-3.5 max-w-[36ch] text-sm leading-relaxed text-muted-foreground animate-fade-up sm:max-w-prose sm:text-base md:mt-6 md:text-lg"
+            className="mt-3.5 max-w-[36ch] text-xs leading-relaxed text-muted-foreground animate-fade-up sm:max-w-prose sm:text-sm md:mt-6 md:text-base"
             style={stagger(3)}
           >
             {profile.tagline}

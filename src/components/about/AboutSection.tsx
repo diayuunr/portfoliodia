@@ -121,10 +121,10 @@ export default function AboutSection() {
         <div className="container-editorial flex h-full flex-col justify-between pb-20 pt-[calc(4.5rem+1rem)] sm:pb-8 lg:justify-start lg:pb-6 lg:pt-[calc(4.5rem+4.5rem)]">
           <div ref={titleRef} className="lg:w-[min(36vw,440px)]">
             <p className="eyebrow mb-2 lg:mb-3">About &amp; Experience</p>
-            <h2 id="about-title" className="text-[1.95rem] leading-[1.08] sm:text-display-sm lg:text-display-md">
+            <h2 id="about-title" className="text-[1.7rem] leading-[1.1] sm:text-[2.1rem] lg:text-display-sm">
               Step into my <span className="text-lantern-gradient italic">studio</span>
             </h2>
-            <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground sm:text-sm lg:mt-4 lg:text-base">
+            <p className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground sm:text-xs lg:mt-4 lg:text-sm">
               <MousePointerClick aria-hidden size={15} className="shrink-0 text-lantern lg:size-4" />
               <span className="hidden lg:inline">Click a numbered pin on the desk, or a chapter below.</span>
               <span className="lg:hidden">Tap a pin or chapter below.</span>

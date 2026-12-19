@@ -150,10 +150,10 @@ export default function ContactFooter() {
         <Lantern />
 
         <p className="eyebrow mt-6 sm:mt-10">Contact</p>
-        <h2 id="contact-title" className="mx-auto mt-3 max-w-3xl font-display text-[2.05rem] leading-[1.08] text-foreground sm:mt-4 sm:text-display-md">
+        <h2 id="contact-title" className="mx-auto mt-3 max-w-3xl font-display text-[1.7rem] leading-[1.1] text-foreground sm:mt-4 sm:text-display-sm">
           Let&apos;s build something <span className="text-lantern-gradient italic">warm</span> together.
         </h2>
-        <p className="mx-auto mt-3.5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:mt-5 sm:text-lg">{contact.intro}</p>
+        <p className="mx-auto mt-3.5 max-w-xl text-xs leading-relaxed text-muted-foreground sm:mt-5 sm:text-base">{contact.intro}</p>
 
         {/* Email + copy */}
         <div className="mx-auto mt-7 flex w-full max-w-xl flex-col items-stretch gap-2 rounded-2xl border border-border bg-surface/70 p-2 shadow-soft backdrop-blur sm:mt-10 sm:flex-row sm:items-center">
