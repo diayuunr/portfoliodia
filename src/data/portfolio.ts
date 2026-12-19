@@ -72,6 +72,8 @@ export interface Experience {
 export interface ProjectImage {
   src: string;
   alt: string;
+  /** Optional framing mode; defaults to "cover". Use "contain" for ultrawide or portrait screens. */
+  fit?: "cover" | "contain";
 }
 
 /** Gallery category; the filter tabs on /projects are derived from these values. */
@@ -301,7 +303,13 @@ export const projects: readonly Project[] = [
     codeUrl: "https://github.com/bimbelbeta/core",
     status: "Ongoing",
     image: { src: `${IMG}/bimbelbeta.png`, alt: "BimbelBeta tryout platform" },
-    gallery: [{ src: `${IMG}/port-bimbelbeta.png`, alt: "BimbelBeta screenshot" }],
+    gallery: [
+      { src: `${IMG}/port-bimbelbeta.png`, alt: "BimbelBeta landing overview" },
+      { src: `${IMG}/bimbelbeta-signup.png`, alt: "BimbelBeta sign up page" },
+      { src: `${IMG}/bimbelbeta-dashboard.png`, alt: "BimbelBeta student dashboard" },
+      { src: `${IMG}/bimbelbeta-tryout.png`, alt: "BimbelBeta timed tryout interface" },
+      { src: `${IMG}/bimbelbeta-rank.png`, alt: "BimbelBeta leaderboard and ranking" },
+    ],
     features: [
       "Timed tryouts with scoring for TKA and UTBK",
       "Premium learning content",
@@ -340,10 +348,10 @@ export const projects: readonly Project[] = [
     tech: ["Next.js", "TypeScript", "Tailwind CSS", "shadcn/ui", "Framer Motion", "FastAPI", "Gemini API", "Supabase"],
     liveUrl: "https://gardu-tcc.vercel.app/",
     codeUrl: "https://github.com/diayuunr/gardu-tcc",
-    image: { src: `${IMG}/gardu-landing-page.jpeg`, alt: "Gardu community safety app landing page" },
+    image: { src: `${IMG}/gardu-landing-page.jpeg`, alt: "Gardu community safety app landing page", fit: "contain" },
     gallery: [
-      { src: `${IMG}/gardu-heatmap.jpeg`, alt: "Gardu risk heatmap dashboard" },
-      { src: `${IMG}/gardu-cekrute.jpeg`, alt: "Gardu safe route check" },
+      { src: `${IMG}/gardu-heatmap.jpeg`, alt: "Gardu risk heatmap dashboard", fit: "contain" },
+      { src: `${IMG}/gardu-cekrute.jpeg`, alt: "Gardu safe route check", fit: "contain" },
     ],
     features: [
       "Anonymous incident reports, no account needed",
@@ -388,6 +396,11 @@ export const projects: readonly Project[] = [
     liveUrl: "https://drive.google.com/file/d/1-ILo9H1ds_PR4QvO0XbPJvXyHrnRi6Cx/view?usp=drive_link",
     codeUrl: "https://github.com/diayuunr/sosiomap-mobapp",
     image: { src: `${IMG}/port-sosiomap.png`, alt: "Sosiomap mobile app" },
+    gallery: [
+      { src: `${IMG}/sosiomap-filter.png`, alt: "Sosiomap interactive map filters", fit: "contain" },
+      { src: `${IMG}/sosiomap-detail-peek.png`, alt: "Sosiomap region detail bottom sheet", fit: "contain" },
+      { src: `${IMG}/sosiomap-laporan.png`, alt: "Sosiomap tax region report screen", fit: "contain" },
+    ],
     features: [
       "Interactive maps for location-based data",
       "Tax region profiling and analysis",
@@ -443,7 +456,7 @@ export const projects: readonly Project[] = [
     description:
       "Contributed to the development of authentication features including login, registration, and forgot password functionality for an online technical bootcamp platform. The platform supported over 100 active users during the bootcamp.",
     tech: ["Next.js", "TypeScript", "Tailwind CSS"],
-    liveUrl: "https://academy.omahti.web.id/",
+    liveUrl: "https://oti-academy2025-dev.vercel.app/",
     codeUrl: "https://github.com/muddglobb/oti_academy2025_dev",
     image: { src: `${IMG}/port-odemy.jpg`, alt: "OmahTI Academy bootcamp platform" },
     features: [

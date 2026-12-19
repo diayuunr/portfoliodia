@@ -105,18 +105,18 @@ export default function ProjectDrawer({ project, onClose, reducedMotion }: Props
 
             <div className="flex-1 overflow-y-auto overscroll-contain px-6 pb-10 pt-6">
               <div className="rounded-[3px] border border-foreground/20 bg-charcoal p-[5px]">
-                <div className="relative aspect-[16/10] overflow-hidden bg-surface-sunken">
+                <div className="relative aspect-[16/10] overflow-hidden bg-[#0a110e]">
                   <Image
                     src={project.image.src}
                     alt={project.image.alt}
                     fill
                     sizes="(min-width: 640px) 512px, 100vw"
-                    className="object-cover object-top"
+                    className={project.image.fit === "contain" ? "object-contain" : "object-cover object-top"}
                   />
                 </div>
               </div>
 
-              <h2 id="drawer-title" className="mt-6 font-display text-display-sm text-foreground">
+              <h2 id="drawer-title" className="mt-6 font-display text-2xl leading-tight text-foreground sm:text-3xl">
                 {project.title}
               </h2>
               <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
@@ -168,8 +168,14 @@ export default function ProjectDrawer({ project, onClose, reducedMotion }: Props
                   <h3 className="eyebrow">More views</h3>
                   <div className="mt-3 grid gap-3">
                     {project.gallery.map((img) => (
-                      <div key={img.src} className="relative aspect-[16/10] overflow-hidden rounded-sm border border-border bg-surface-sunken">
-                        <Image src={img.src} alt={img.alt} fill sizes="(min-width: 640px) 512px, 100vw" className="object-cover object-top" />
+                      <div key={img.src} className="relative aspect-[16/10] overflow-hidden rounded-sm border border-border bg-[#0a110e]">
+                        <Image
+                          src={img.src}
+                          alt={img.alt}
+                          fill
+                          sizes="(min-width: 640px) 512px, 100vw"
+                          className={img.fit === "contain" ? "object-contain p-1" : "object-cover object-top"}
+                        />
                       </div>
                     ))}
                   </div>

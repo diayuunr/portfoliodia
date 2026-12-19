@@ -66,7 +66,7 @@ export default function Exhibit({ project, index, tilt, onOpen, onFocusExhibit }
         >
           {/* Mat */}
           <div className="relative bg-parchment p-3 sm:p-4">
-            <div className="relative aspect-[16/10] overflow-hidden bg-surface-sunken shadow-[inset_0_0_0_1px_rgba(0,0,0,0.12)]">
+            <div className="relative aspect-[16/10] overflow-hidden bg-[#0a110e] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.12)]">
               <Image
                 src={project.image.src}
                 alt={project.image.alt}
@@ -74,7 +74,9 @@ export default function Exhibit({ project, index, tilt, onOpen, onFocusExhibit }
                 sizes="(min-width: 1024px) 60vw, 100vw"
                 priority={index < 2}
                 draggable={false}
-                className="object-cover object-top transition-transform duration-700 ease-out-soft group-hover:scale-[1.03]"
+                className={`${
+                  project.image.fit === "contain" ? "object-contain" : "object-cover object-top"
+                } transition-transform duration-700 ease-out-soft group-hover:scale-[1.03]`}
               />
               {/* Pointer spotlight */}
               <div

@@ -115,27 +115,42 @@ const ARTWORK_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uImgAspect;
   uniform float uPlaneAspect;
+  uniform float uContain;
   uniform float uHover;
   uniform float uFocus;
   uniform vec2 uPointer;
   varying vec2 vUv;
 
   void main() {
-    // Object-cover + object-top UV framing so screenshots never stretch or crop headers
     vec2 uv = vUv;
-    if (uImgAspect > uPlaneAspect) {
-      float scaleX = uPlaneAspect / uImgAspect;
-      uv.x = (uv.x - 0.5) * scaleX + 0.5;
+    bool outOfBounds = false;
+
+    if (uContain > 0.5) {
+      // Object-contain framing for ultrawide screenshots (e.g. Gardu) so nothing gets sliced off
+      if (uImgAspect > uPlaneAspect) {
+        float scaleY = uImgAspect / uPlaneAspect;
+        uv.y = (uv.y - 0.5) * scaleY + 0.5;
+      } else {
+        float scaleX = uPlaneAspect / uImgAspect;
+        uv.x = (uv.x - 0.5) * scaleX + 0.5;
+      }
+      float zoom = 1.0 - uHover * 0.025;
+      uv = (uv - vec2(0.5)) * zoom + vec2(0.5);
+      outOfBounds = uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0;
     } else {
-      float scaleY = uImgAspect / uPlaneAspect;
-      uv.y = 1.0 - (1.0 - uv.y) * scaleY;
+      // Object-cover + object-top UV framing so standard screenshots never stretch or crop headers
+      if (uImgAspect > uPlaneAspect) {
+        float scaleX = uPlaneAspect / uImgAspect;
+        uv.x = (uv.x - 0.5) * scaleX + 0.5;
+      } else {
+        float scaleY = uImgAspect / uPlaneAspect;
+        uv.y = 1.0 - (1.0 - uv.y) * scaleY;
+      }
+      float zoom = 1.0 - uHover * 0.035;
+      uv = (uv - vec2(0.5, 0.55)) * zoom + vec2(0.5, 0.55);
     }
 
-    // Gentle hover zoom
-    float zoom = 1.0 - uHover * 0.035;
-    uv = (uv - vec2(0.5, 0.55)) * zoom + vec2(0.5, 0.55);
-
-    vec4 tex = texture2D(uMap, uv);
+    vec3 baseRgb = outOfBounds ? vec3(0.035, 0.065, 0.052) : texture2D(uMap, clamp(uv, 0.0, 1.0)).rgb;
 
     // Bright cheerful gallery lighting + warm overhead gleam on hover
     vec2 lampCenter = mix(vec2(0.5, 0.85), uPointer, uHover * 0.55);
@@ -143,7 +158,7 @@ const ARTWORK_FRAGMENT_SHADER = /* glsl */ `
     vec3 warmSun = vec3(1.0, 0.96, 0.88);
 
     float brightness = mix(0.86, 1.02, max(uFocus, uHover * 0.95));
-    vec3 color = tex.rgb * brightness;
+    vec3 color = baseRgb * brightness;
     color += warmSun * spot * (0.03 * uFocus + 0.08 * uHover);
 
     gl_FragColor = vec4(color, 1.0);
@@ -1006,6 +1021,7 @@ function CorridorArtwork({
       >
         <ArtworkShaderPlane
           imageUrl={project.image.src}
+          contain={project.image.fit === "contain"}
           index={index}
           scrollRef={scrollRef}
           hoverAmount={hoverAmount}
@@ -1054,12 +1070,14 @@ function CorridorArtwork({
 
 function ArtworkShaderPlane({
   imageUrl,
+  contain = false,
   index,
   scrollRef,
   hoverAmount,
   pointerLocal,
 }: {
   imageUrl: string;
+  contain?: boolean;
   index: number;
   scrollRef: React.MutableRefObject<GalleryScrollState>;
   hoverAmount: React.MutableRefObject<number>;
@@ -1085,12 +1103,13 @@ function ArtworkShaderPlane({
           uMap: { value: texture },
           uImgAspect: { value: imgAspect },
           uPlaneAspect: { value: PLANE_ASPECT },
+          uContain: { value: contain ? 1.0 : 0.0 },
           uHover: { value: 0 },
           uFocus: { value: 0 },
           uPointer: { value: new THREE.Vector2(0.5, 0.65) },
         },
       }),
-    [texture, imgAspect],
+    [texture, imgAspect, contain],
   );
 
   useEffect(() => () => material.dispose(), [material]);
