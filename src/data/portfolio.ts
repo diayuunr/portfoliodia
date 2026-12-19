@@ -374,14 +374,17 @@ export const projects: readonly Project[] = [
     description:
       "A full-stack Lost and Found Management System built with PHP and MySQL. Features public item browsing and detail pages alongside an authenticated admin dashboard supporting full CRUD operations to add, edit, manage, and remove reported items.",
     tech: ["PHP", "MySQL", "CSS", "Docker"],
-    liveUrl: "https://lost-n-found.42web.io/",
     codeUrl: "https://github.com/diayuunr/lost-n-found",
-    image: { src: "/placeholder.svg", alt: "Lost and Found Management System web application" },
+    image: { src: `${IMG}/lost-n-found-landing.jpg`, alt: "Lost and Found Management System landing page" },
+    gallery: [
+      { src: `${IMG}/lost-n-found-list.jpg`, alt: "Lost and Found item catalog with search and status filter" },
+      { src: `${IMG}/lost-n-found-detail.jpg`, alt: "Lost and Found item detail and claim instructions" },
+    ],
     features: [
       "Full CRUD item management (add, edit, manage, and delete)",
-      "Public lost & found catalog and item detail pages",
-      "Authenticated admin dashboard and profile management",
-      "Backed by MySQL and containerized with Docker",
+      "Public lost & found catalog with search and status filter (Semua, Tersedia, Diambil)",
+      "Item detail view with location, date found, and claim instructions",
+      "Authenticated admin dashboard backed by MySQL and Docker",
     ],
     featured: true,
   },
