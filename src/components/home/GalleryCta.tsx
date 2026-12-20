@@ -10,7 +10,8 @@ import { projects } from "@/data/portfolio";
 import { useMediaQuery, usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 
 const wings = FILTERS.filter((f) => f.id !== "All");
-const NAV_H = 72; // navbar height (h-nav = 4.5rem)
+const MOBILE_NAV_H = 72; // mobile top navbar height (h-nav = 4.5rem)
+const DESKTOP_TOP_INSET = 24; // subtle top breathing room on desktop (navbar sits on the left)
 
 /**
  * Home-page "Gallery" CTA section styled to match AboutSection:
@@ -64,9 +65,9 @@ export default function GalleryCta() {
   const insets: Insets =
     layout.w > 0 && layout.h > 0
       ? isDesktop
-        ? { top: NAV_H, right: Math.max(0, layout.w - layout.copyLeft + 44), bottom: 0, left: 0 }
-        : { top: NAV_H, right: 0, bottom: Math.max(0, layout.h - layout.copyTop + 20), left: 0 }
-      : { top: NAV_H, right: 0, bottom: 0, left: 0 };
+        ? { top: DESKTOP_TOP_INSET, right: Math.max(0, layout.w - layout.copyLeft + 44), bottom: 0, left: 184 }
+        : { top: MOBILE_NAV_H, right: 0, bottom: Math.max(0, layout.h - layout.copyTop + 20), left: 0 }
+      : { top: MOBILE_NAV_H, right: 0, bottom: 0, left: 0 };
 
   const triggerEnter = useCallback(() => {
     if (opening) return;
@@ -135,7 +136,7 @@ export default function GalleryCta() {
           opening ? "opacity-0" : "opacity-100"
         }`}
       >
-        <div className="container-editorial flex h-full flex-col justify-end pb-20 pt-[calc(4.5rem+1rem)] sm:pb-10 lg:justify-center lg:pb-0 lg:pt-[calc(4.5rem+1.5rem)]">
+        <div className="container-editorial flex h-full flex-col justify-end pb-20 pt-[calc(4.5rem+1rem)] sm:pb-10 md:pt-12 lg:justify-center lg:py-10">
           <div ref={copyRef} className="pointer-events-auto lg:ml-auto lg:w-[min(44vw,520px)]">
             <p className="eyebrow">Next stop · The gallery</p>
             <h2 id="gallery-cta-title" className="mt-2 font-display text-[1.65rem] leading-[1.1] text-foreground sm:mt-3 sm:text-[2.1rem] lg:mt-4 lg:text-display-sm">

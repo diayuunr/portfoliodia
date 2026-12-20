@@ -8,7 +8,8 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import ChapterContent from "./ChapterContent";
 import { CHAPTERS, getChapter, type ChapterId } from "./chapters";
 
-const NAV_H = 72; // navbar height (h-nav = 4.5rem)
+const MOBILE_NAV_H = 72; // mobile top navbar height (h-nav = 4.5rem)
+const DESKTOP_TOP_INSET = 24; // subtle top breathing room on desktop (navbar sits on the left)
 
 /**
  * Home-page "About" section: the whole studio desk fills the screen as the
@@ -83,10 +84,10 @@ export default function AboutSection() {
   const panelW = Math.min(460, layout.w * 0.42);
   const insets: Insets = isDesktop
     ? active
-      ? { top: NAV_H, right: panelW + 40, bottom: 0, left: 0 }
-      : { top: NAV_H, right: 0, bottom: 0, left: layout.titleRight }
+      ? { top: DESKTOP_TOP_INSET, right: panelW + 40, bottom: 0, left: 184 }
+      : { top: DESKTOP_TOP_INSET, right: 0, bottom: 0, left: layout.titleRight }
     : active
-      ? { top: NAV_H, right: 0, bottom: layout.h * 0.6, left: 0 }
+      ? { top: MOBILE_NAV_H, right: 0, bottom: layout.h * 0.6, left: 0 }
       : { top: layout.titleBottom, right: 0, bottom: layout.h - layout.navTop, left: 0 };
 
   const chapter = active ? getChapter(active) : null;
@@ -118,7 +119,7 @@ export default function AboutSection() {
         inert={active !== null}
         className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${active ? "opacity-0" : "opacity-100"}`}
       >
-        <div className="container-editorial flex h-full flex-col justify-between pb-20 pt-[calc(4.5rem+1rem)] sm:pb-8 lg:justify-start lg:pb-6 lg:pt-[calc(4.5rem+4.5rem)]">
+        <div className="container-editorial flex h-full flex-col justify-between pb-20 pt-[calc(4.5rem+1rem)] sm:pb-8 md:pt-12 lg:justify-start lg:pb-6 lg:pt-24">
           <div ref={titleRef} className="lg:w-[min(36vw,440px)]">
             <p className="eyebrow mb-2 lg:mb-3">About &amp; Experience</p>
             <h2 id="about-title" className="text-[1.7rem] leading-[1.1] sm:text-[2.1rem] lg:text-display-sm">
@@ -165,7 +166,7 @@ export default function AboutSection() {
             animate={{ opacity: 1, x: 0, y: 0 }}
             exit={reduceMotion ? { opacity: 0 } : isDesktop ? { opacity: 0, x: 48 } : { y: "100%" }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-x-0 bottom-0 z-30 border border-border bg-surface/95 backdrop-blur-xl flex h-[60svh] flex-col rounded-t-2xl shadow-lifted lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-[calc(4.5rem+1rem)] lg:h-auto lg:w-[min(460px,42vw)] lg:rounded-2xl"
+            className="absolute inset-x-0 bottom-0 z-30 border border-border bg-surface/95 backdrop-blur-xl flex h-[60svh] flex-col rounded-t-2xl shadow-lifted lg:inset-x-auto lg:bottom-6 lg:right-6 lg:top-6 lg:h-auto lg:w-[min(460px,42vw)] lg:rounded-2xl"
           >
             {/* Header: chapter switcher + close */}
             <div className="flex items-center gap-2 border-b border-border px-4 py-3 lg:px-5">

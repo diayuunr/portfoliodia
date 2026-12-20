@@ -2,24 +2,29 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Gamepad2, Menu, X, type LucideIcon } from "lucide-react";
+import { FolderKanban, Gamepad2, Home, Mail, Menu, User, X, type LucideIcon } from "lucide-react";
 import { profile } from "@/data/portfolio";
+import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 
 interface NavItem {
   label: string;
   href: string;
-  icon?: LucideIcon;
+  icon: LucideIcon;
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { label: "Home", href: "/" },
-  { label: "About", href: "/#about" },
-  { label: "Projects", href: "/projects" },
+  { label: "Home", href: "/", icon: Home },
+  { label: "About", href: "/#about", icon: User },
+  { label: "Projects", href: "/projects", icon: FolderKanban },
+  { label: "Contact", href: "/#contact", icon: Mail },
   { label: "Playground", href: "/playground", icon: Gamepad2 },
-  { label: "Contact", href: "/#contact" },
 ];
+
+/** Fixed desktop item geometry (h-10 = 40px, gap-1 = 4px) for smooth curve-outside gliding. */
+const ITEM_HEIGHT = 40;
+const ITEM_STEP = 44;
 
 /** Home-page sections mapped in document order to their corresponding nav item href. */
 const HOME_SECTIONS: ReadonlyArray<{ id: string; href: string }> = [
@@ -32,6 +37,11 @@ const HOME_SECTIONS: ReadonlyArray<{ id: string; href: string }> = [
  * Determines whether a navigation item should be highlighted as active.
  * On the home route (`/`), uses the scroll-spied `activeHomeHref`; on other
  * routes, matches by pathname.
+ *
+ * @param pathname - Current Next.js pathname
+ * @param href - Target href of the navigation item
+ * @param activeHomeHref - Currently scroll-spied section href on `/`
+ * @returns `true` if the item represents the active route or section
  */
 function isActive(pathname: string, href: string, activeHomeHref: string): boolean {
   if (pathname === "/") return href === activeHomeHref;
@@ -40,35 +50,90 @@ function isActive(pathname: string, href: string, activeHomeHref: string): boole
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/**
+ * Scrolls the viewport to either the top of the page (`id === null`) or a
+ * target section by DOM id, accounting for the mobile fixed top header.
+ *
+ * @param id - Target element id without `#`, or `null` to scroll to top
+ * @param reducedMotion - Whether the user prefers reduced motion
+ */
+function scrollToTarget(id: string | null, reducedMotion: boolean): void {
+  const behavior: ScrollBehavior = reducedMotion ? "auto" : "smooth";
+  if (!id) {
+    window.scrollTo({ top: 0, behavior });
+    return;
+  }
+  const el = document.getElementById(id);
+  if (!el) return;
+
+  const isMobile = window.innerWidth < 768;
+  // Full-viewport sections (about, gallery) include their own top spacing; other sections clear mobile h-nav.
+  const topOffset = isMobile && id !== "about" && id !== "gallery" ? 72 : 0;
+  const targetTop = Math.max(0, el.getBoundingClientRect().top + window.scrollY - topOffset);
+  window.scrollTo({ top: targetTop, behavior });
+}
+/**
+ * Computes normalized vertical scroll progress in the range `[0, 1]`.
+ *
+ * @returns Clamped scroll ratio between 0 and 1
+ */
+function getScrollProgress(): number {
+  if (typeof window === "undefined") return 0;
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  if (maxScroll <= 0) return 0;
+  return Math.min(1, Math.max(0, window.scrollY / maxScroll));
+}
+
+/**
+ * Hybrid responsive navigation:
+ *
+ * - **Desktop/Tablet (`md:`+):** Floating Left Vertical Dock featuring a seamless
+ *   **liquid curve-outside (inverted border-radius) active tab** that glides smoothly
+ *   along the right amber spine with concave top & bottom liquid fillets whenever
+ *   the active link changes.
+ * - **Mobile (`< md`):** Preserves the classic top horizontal navbar with brand handle
+ *   and hamburger menu dropdown.
+ * - Automatically hidden on `/playground` (full-screen interactive world).
+ */
 export default function Navbar() {
   const pathname = usePathname() ?? "/";
+  const reducedMotion = usePrefersReducedMotion();
+
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [activeHomeHref, setActiveHomeHref] = useState<string>("/");
+  const [hoveredHref, setHoveredHref] = useState<string | null>(null);
+  const [scrollProgress, setScrollProgress] = useState<number>(0);
 
+  // Scroll-spy for home sections + scrolled header state + scroll progress percentage.
   useEffect(() => {
     const updateScrollState = () => {
-      setScrolled(window.scrollY > 12);
+      try {
+        setScrolled(window.scrollY > 12);
+        setScrollProgress(getScrollProgress());
 
-      if (pathname !== "/") return;
+        if (pathname !== "/") return;
 
-      // Always highlight Contact when the visitor reaches the bottom of the page.
-      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
-      if (nearBottom && document.getElementById("contact")) {
-        setActiveHomeHref("/#contact");
-        return;
-      }
-
-      const probeY = window.innerHeight * 0.38;
-      let current = "/";
-      for (const section of HOME_SECTIONS) {
-        const el = document.getElementById(section.id);
-        if (!el) continue;
-        if (el.getBoundingClientRect().top <= probeY) {
-          current = section.href;
+        const nearBottom =
+          window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
+        if (nearBottom && document.getElementById("contact")) {
+          setActiveHomeHref("/#contact");
+          return;
         }
+
+        const probeY = window.innerHeight * 0.38;
+        let current = "/";
+        for (const section of HOME_SECTIONS) {
+          const el = document.getElementById(section.id);
+          if (!el) continue;
+          if (el.getBoundingClientRect().top <= probeY) {
+            current = section.href;
+          }
+        }
+        setActiveHomeHref(current);
+      } catch (error) {
+        console.warn("[Navbar] Failed to update scroll state:", error);
       }
-      setActiveHomeHref(current);
     };
 
     updateScrollState();
@@ -80,11 +145,13 @@ export default function Navbar() {
     };
   }, [pathname]);
 
-  // Close the mobile menu on navigation and on Escape.
+  // Close the mobile menu on route change and on Escape.
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
@@ -93,148 +160,303 @@ export default function Navbar() {
   useEffect(() => {
     if (pathname !== "/" || !window.location.hash) return;
     const id = window.location.hash.slice(1);
-    const el = document.getElementById(id);
-    if (!el) return;
-    const raf = requestAnimationFrame(() => {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [pathname]);
+    if (!id) return;
+    const timer = window.setTimeout(() => {
+      scrollToTarget(id, reducedMotion);
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [pathname, reducedMotion]);
 
-  /** Handles hash and Home top-scroll navigation cleanly on the home page. */
-  const handleNavClick = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
-    if (href === "/" && pathname === "/") {
-      e.preventDefault();
-      setOpen(false);
-      setActiveHomeHref("/");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      if (window.location.hash) window.history.replaceState(null, "", "/");
-    } else if (href.startsWith("/#") && pathname === "/") {
-      const id = href.slice(2);
-      const target = document.getElementById(id);
-      if (target) {
+  /** Handles hash and Home top-scroll navigation cleanly on both desktop and mobile. */
+  const handleNavClick = useCallback(
+    (e: MouseEvent<HTMLAnchorElement>, href: string) => {
+      const wasMenuOpen = open;
+
+      if (href === "/" && pathname === "/") {
         e.preventDefault();
+        e.currentTarget.blur();
         setOpen(false);
-        setActiveHomeHref(href);
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
-        window.history.replaceState(null, "", `/#${id}`);
+        setActiveHomeHref("/");
+        if (window.location.hash) window.history.replaceState(null, "", "/");
+
+        if (wasMenuOpen) {
+          window.setTimeout(() => scrollToTarget(null, reducedMotion), 60);
+        } else {
+          scrollToTarget(null, reducedMotion);
+        }
+      } else if (href.startsWith("/#") && pathname === "/") {
+        const id = href.slice(2);
+        const target = id ? document.getElementById(id) : null;
+        if (target) {
+          e.preventDefault();
+          e.currentTarget.blur();
+          setOpen(false);
+          setActiveHomeHref(href);
+          window.history.replaceState(null, "", `/#${id}`);
+
+          if (wasMenuOpen) {
+            window.setTimeout(() => scrollToTarget(id, reducedMotion), 60);
+          } else {
+            scrollToTarget(id, reducedMotion);
+          }
+        }
+      } else {
+        setOpen(false);
       }
-    } else {
-      setOpen(false);
-    }
-  };
+    },
+    [open, pathname, reducedMotion],
+  );
 
   // The playground is full-screen with its own "Exit to Portfolio" button.
   if (pathname === "/playground" || pathname.startsWith("/playground/")) return null;
 
   const isProjectsRoute = pathname === "/projects" || pathname.startsWith("/projects/");
+  const activeIndex = Math.max(
+    0,
+    NAV_ITEMS.findIndex((item) => isActive(pathname, item.href, activeHomeHref)),
+  );
+  const activeItem = NAV_ITEMS[activeIndex] ?? NAV_ITEMS[0];
+  const activeY = activeIndex * ITEM_STEP;
+
+  const liquidSpring = reducedMotion
+    ? { duration: 0.01 }
+    : { type: "spring" as const, stiffness: 260, damping: 24, mass: 0.85 };
+
+  const hoverSpring = reducedMotion
+    ? { duration: 0.01 }
+    : { type: "spring" as const, stiffness: 340, damping: 28, mass: 0.7 };
 
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-nav transition-[background-color,border-color,box-shadow] duration-300 ease-out-soft ${
-        isProjectsRoute
-          ? "border-b border-white/10 bg-[#161210]/92 shadow-soft backdrop-blur-md"
-          : scrolled || open
-            ? "glass-warm border-b shadow-soft"
-            : "border-b border-transparent bg-transparent"
-      }`}
-    >
-      <nav aria-label="Main" className="container-editorial flex h-nav items-center justify-between">
-        <Link
-          href="/"
-          className="group flex items-center gap-2.5 font-display text-lg tracking-tight text-foreground"
-          aria-label={`${profile.fullName}, home`}
+    <>
+      {/* ===================================================================== */}
+      {/*  DESKTOP & TABLET: Left Vertical Dock with Liquid Curve-Outside Tab   */}
+      {/* ===================================================================== */}
+      <motion.aside
+        aria-label="Primary navigation dock"
+        initial={reducedMotion ? false : { opacity: 0, x: -24 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        className="fixed left-4 top-1/2 z-nav hidden w-[156px] -translate-y-1/2 md:block"
+      >
+        <div
+          className={`relative overflow-hidden rounded-lg border shadow-lifted transition-colors duration-300 ${
+            isProjectsRoute
+              ? "border-lantern/25 bg-[#161210]/94 backdrop-blur-xl"
+              : "glass-warm border-lantern/25"
+          }`}
         >
-          <span
+          {/* Subtle top-left warm lantern rim highlight */}
+          <div
             aria-hidden
-            className="h-2 w-2 rounded-full bg-lantern shadow-lantern animate-flicker transition-transform duration-300 group-hover:scale-125"
+            className="pointer-events-none absolute -left-8 -top-8 h-24 w-24 rounded-full bg-lantern/20 blur-2xl"
           />
-          <span>{profile.handle}</span>
-        </Link>
 
-        {/* Desktop */}
-        <ul className="hidden items-center gap-1 md:flex">
-          {NAV_ITEMS.map((item) => {
-            const active = isActive(pathname, item.href, activeHomeHref);
-            const Icon = item.icon;
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  onClick={(e) => handleNavClick(e, item.href)}
-                  aria-current={active ? "page" : undefined}
-                  className={`relative isolate flex items-center gap-1.5 rounded-full px-4 py-2 text-sm transition-colors duration-200 ${
-                    active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="nav-active-pill"
-                      className="absolute inset-0 -z-10 rounded-full bg-surface-raised ring-1 ring-border"
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    />
-                  )}
-                  {Icon && <Icon aria-hidden size={15} strokeWidth={1.75} className="text-lantern/80" />}
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+          {/* Brand Header */}
+          <div className="border-b border-border/80 px-3.5 pb-2.5 pt-3.5">
+            <Link
+              href="/"
+              onClick={(e) => handleNavClick(e, "/")}
+              aria-label={`${profile.fullName}, home`}
+              className="group block font-display text-[1.05rem] leading-none tracking-tight text-foreground transition-colors hover:text-lantern"
+            >
+              <span className="block truncate">{profile.handle}</span>
+            </Link>
+            <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.22em] text-muted-foreground/80">
+              Navigate
+            </p>
+          </div>
 
-        {/* Mobile toggle */}
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          aria-label={open ? "Close menu" : "Open menu"}
-          className="-mr-2 rounded-full p-2 text-foreground transition-colors hover:bg-surface-raised md:hidden"
-        >
-          {open ? <X size={22} /> : <Menu size={22} />}
-        </button>
-      </nav>
-
-      {/* Mobile menu */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            id="mobile-nav"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden border-t md:hidden"
+          {/* Navigation Track with Liquid Curve-Outside Active Tab */}
+          <nav
+            aria-label="Main"
+            className="relative py-4 pl-2.5 pr-1"
+            onMouseLeave={() => setHoveredHref(null)}
           >
-            <ul className="container-editorial flex flex-col py-4">
-              {NAV_ITEMS.map((item, i) => {
+            {/* Continuous right-edge amber liquid spine that the active tab curves out from */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 right-0 w-[4px] bg-lantern shadow-[-2px_0_14px_var(--lantern-glow)]"
+            />
+
+            {/* Sliding Active Indicator with Concave Top & Bottom Curve-Outside Fillets */}
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 top-4 bottom-4 pl-2.5 pr-[4px]">
+              <motion.div
+                animate={{ y: activeY }}
+                transition={liquidSpring}
+                className="relative w-full"
+                style={{ height: ITEM_HEIGHT }}
+              >
+                {/* Top-right concave liquid curve-outside fillet */}
+                <motion.svg
+                  key={`curve-top-${activeIndex}`}
+                  viewBox="0 0 16 17"
+                  width="16"
+                  height="17"
+                  initial={false}
+                  animate={reducedMotion ? undefined : { scaleY: [1, 1.32, 0.92, 1] }}
+                  transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ transformOrigin: "bottom right" }}
+                  className="pointer-events-none absolute -top-4 right-0 block"
+                >
+                  <path d="M 16 0 A 16 16 0 0 1 0 16 L 0 17 L 16 17 Z" fill="var(--lantern)" />
+                </motion.svg>
+
+                {/* Active orange/amber tab body (reduced left rounding: rounded-l-lg, seamless right edge) */}
+                <div className="h-full w-full rounded-l-lg bg-lantern shadow-[-6px_0_20px_-6px_var(--lantern-glow)]" />
+
+                {/* Bottom-right concave liquid curve-outside fillet */}
+                <motion.svg
+                  key={`curve-bottom-${activeIndex}`}
+                  viewBox="0 0 16 17"
+                  width="16"
+                  height="17"
+                  initial={false}
+                  animate={reducedMotion ? undefined : { scaleY: [1, 1.32, 0.92, 1] }}
+                  transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ transformOrigin: "top right" }}
+                  className="pointer-events-none absolute -bottom-4 right-0 block"
+                >
+                  <path d="M 0 0 L 0 1 A 16 16 0 0 1 16 17 L 16 0 Z" fill="var(--lantern)" />
+                </motion.svg>
+              </motion.div>
+            </div>
+
+            {/* Foreground Interactive Links */}
+            <ul className="relative z-10 flex flex-col gap-1 pr-1">
+              {NAV_ITEMS.map((item) => {
                 const active = isActive(pathname, item.href, activeHomeHref);
+                const hovered = hoveredHref === item.href;
                 const Icon = item.icon;
                 return (
-                  <motion.li
-                    key={item.href}
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.04 * i }}
-                  >
+                  <li key={item.href} className="relative">
+                    {hovered && !active && (
+                      <motion.span
+                        layoutId="nav-hover-highlight"
+                        transition={hoverSpring}
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 rounded-lg bg-foreground/8 ring-1 ring-lantern/25"
+                      />
+                    )}
                     <Link
                       href={item.href}
                       onClick={(e) => handleNavClick(e, item.href)}
+                      onMouseEnter={() => setHoveredHref(item.href)}
+                      onFocus={() => setHoveredHref(item.href)}
+                      onBlur={() => setHoveredHref(null)}
                       aria-current={active ? "page" : undefined}
-                      className={`flex items-center justify-between border-b border-border/60 py-4 font-display text-2xl ${
-                        active ? "text-lantern" : "text-foreground"
+                      className={`group relative flex h-10 items-center gap-2.5 rounded-l-lg px-2.5 text-[13px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+                        active
+                          ? "font-semibold text-primary-foreground"
+                          : "font-medium text-foreground/80 hover:text-foreground"
                       }`}
                     >
-                      {item.label}
-                      {Icon && <Icon aria-hidden size={20} strokeWidth={1.5} className="text-lantern/70" />}
+                      <Icon
+                        aria-hidden
+                        size={16}
+                        strokeWidth={active ? 2.1 : 1.75}
+                        className={`shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                          active ? "text-primary-foreground" : "text-lantern/85"
+                        }`}
+                      />
+                      <span className="truncate">{item.label}</span>
                     </Link>
-                  </motion.li>
+                  </li>
                 );
               })}
             </ul>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </header>
+          </nav>
+
+          {/* Compact Scroll Percentage Footer */}
+          <div className="flex items-center justify-between border-t border-border/70 px-3.5 py-2.5 font-mono text-[10px] text-muted-foreground/80">
+            <span className="truncate">{activeItem.label}</span>
+            <span aria-hidden className="tabular-nums text-lantern/90">
+              {String(Math.round(scrollProgress * 100)).padStart(2, "0")}%
+            </span>
+          </div>
+        </div>
+      </motion.aside>
+
+      {/* ===================================================================== */}
+      {/*  MOBILE: Preserved Original Top Horizontal Header + Hamburger Menu    */}
+      {/* ===================================================================== */}
+      <header
+        className={`fixed inset-x-0 top-0 z-nav transition-[background-color,border-color,box-shadow] duration-300 ease-out-soft md:hidden ${
+          isProjectsRoute
+            ? "border-b border-white/10 bg-[#161210]/92 shadow-soft backdrop-blur-md"
+            : scrolled || open
+              ? "glass-warm border-b shadow-soft"
+              : "border-b border-transparent bg-transparent"
+        }`}
+      >
+        <nav aria-label="Main mobile" className="container-editorial flex h-nav items-center justify-between">
+          <Link
+            href="/"
+            onClick={(e) => handleNavClick(e, "/")}
+            className="group flex items-center gap-2.5 font-display text-lg tracking-tight text-foreground"
+            aria-label={`${profile.fullName}, home`}
+          >
+            <span
+              aria-hidden
+              className="h-2 w-2 rounded-full bg-lantern shadow-lantern animate-flicker transition-transform duration-300 group-hover:scale-125"
+            />
+            <span>{profile.handle}</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close menu" : "Open menu"}
+            className="-mr-2 rounded-full p-2 text-foreground transition-colors hover:bg-surface-raised"
+          >
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </nav>
+
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              id="mobile-nav"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden border-t"
+            >
+              <ul className="container-editorial flex flex-col py-4">
+                {NAV_ITEMS.map((item, i) => {
+                  const active = isActive(pathname, item.href, activeHomeHref);
+                  const isPlayground = item.href === "/playground";
+                  const Icon = item.icon;
+                  return (
+                    <motion.li
+                      key={item.href}
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.04 * i }}
+                    >
+                      <Link
+                        href={item.href}
+                        onClick={(e) => handleNavClick(e, item.href)}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex items-center justify-between border-b border-border/60 py-4 font-display text-2xl ${
+                          active ? "text-lantern" : "text-foreground"
+                        }`}
+                      >
+                        {item.label}
+                        {isPlayground && (
+                          <Icon aria-hidden size={20} strokeWidth={1.5} className="text-lantern/70" />
+                        )}
+                      </Link>
+                    </motion.li>
+                  );
+                })}
+              </ul>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
+    </>
   );
 }

@@ -83,8 +83,14 @@
 
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 5rem; /* keeps /#contact clear of the fixed navbar */
+    scroll-padding-top: 5rem; /* keeps mobile hash targets clear of the fixed top navbar */
     -webkit-text-size-adjust: 100%;
+  }
+
+  @media (min-width: 768px) {
+    html {
+      scroll-padding-top: 1.5rem;
+    }
   }
 
   body {
@@ -152,6 +158,15 @@
     width: 100%;
     max-width: 1240px;
     padding-inline: clamp(1.5rem, 4vw, 4rem);
+  }
+
+  /* Reserve safe horizontal breathing room for the floating left vertical liquid navbar on md+ */
+  @media (min-width: 768px) {
+    .container-editorial {
+      max-width: 1360px;
+      padding-left: clamp(11.75rem, 15vw, 12.75rem);
+      padding-right: clamp(1.5rem, 4vw, 4rem);
+    }
   }
 
   /* Small mono kicker above headings, e.g. "01 / About". */
@@ -265,4 +280,27 @@
 
 .vinyl-disc-spin {
   animation: vinyl-spin 7s linear infinite;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Left Vertical Liquid Navbar: molten amber liquid shimmer & flow           */
+/* -------------------------------------------------------------------------- */
+@keyframes nav-liquid-flow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.nav-liquid-blob {
+  background-image: linear-gradient(120deg, var(--lantern) 0%, var(--ember) 52%, var(--lantern) 100%);
+  background-size: 200% 200%;
+  animation: nav-liquid-flow 5s ease-in-out infinite;
+}
+
+.nav-liquid-tube {
+  background-image: linear-gradient(180deg, var(--lantern) 0%, var(--ember) 60%, var(--terracotta) 100%);
 }

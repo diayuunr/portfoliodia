@@ -24,7 +24,7 @@ export default function Hero() {
         <div className="grain absolute inset-0" />
       </div>
 
-      <div className="container-editorial grid min-h-dvh grid-cols-1 items-center gap-5 pb-12 pt-[calc(4.5rem+0.75rem)] md:grid-cols-2 md:gap-10 md:pb-0 md:pt-nav lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-12">
+      <div className="container-editorial grid min-h-dvh grid-cols-1 items-center gap-5 pb-12 pt-[calc(4.5rem+0.75rem)] md:grid-cols-2 md:gap-10 md:py-10 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:gap-12">
         {/* ---------------- Vintage Polaroid photo stack (Left on tablet/desktop, Top on phone) ---------------- */}
         <div className="flex w-full items-center justify-center">
           <HeroPolaroids />

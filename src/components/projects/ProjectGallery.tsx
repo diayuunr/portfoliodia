@@ -215,7 +215,7 @@ export default function ProjectGallery() {
       {mode === "3d" ? (
         <section
           aria-labelledby="gallery-title"
-          className="relative isolate flex h-[100dvh] flex-col overflow-hidden pt-nav"
+          className="relative isolate flex h-[100dvh] flex-col overflow-hidden pt-nav md:pt-4"
         >
           {/* Full-bleed interactive 3D WebGL corridor stage */}
           <div
@@ -547,7 +547,7 @@ export default function ProjectGallery() {
         </section>
       ) : (
         /* ---------------- Classic accessible 2D wall fallback ---------------- */
-        <section aria-labelledby="gallery-title" className="relative pt-nav">
+        <section aria-labelledby="gallery-title" className="relative pt-nav md:pt-10">
           <div aria-hidden className="lantern-halo pointer-events-none absolute -top-40 left-1/4 h-96 w-1/2 opacity-50" />
 
           <header className="container-editorial relative pb-10 pt-6 sm:pt-8">
