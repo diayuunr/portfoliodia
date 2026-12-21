@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, ChevronLeft, ChevronRight, MapPin, X } from "lucide-react";
 import type { MomentPhoto } from "@/lib/cloudinary";
@@ -17,7 +17,7 @@ const CARD_TILTS = ["-rotate-[2deg]", "rotate-[1.4deg]", "-rotate-[1.1deg]", "ro
 
 /**
  * Ensures a marquee row always has enough cards to fill wide viewports seamlessly
- * before doubling the track for infinite CSS looping.
+ * before doubling the track for infinite looping.
  *
  * @param items - Subset of photos assigned to one marquee row
  * @returns Array with at least 6 entries
@@ -53,7 +53,8 @@ function MomentCard({
       aria-hidden={ariaHidden || undefined}
       onClick={() => onOpen(photo)}
       aria-label={`Open photo story: ${photo.title}`}
-      className={`group relative flex w-[280px] shrink-0 cursor-pointer flex-col rounded-md border border-black/10 bg-[#faf6ee] p-2.5 pb-4 text-center shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65),0_2px_6px_rgba(0,0,0,0.28)] transition-[transform,box-shadow] duration-300 ease-out-soft hover:z-10 hover:-translate-y-2.5 hover:scale-[1.02] hover:rotate-0 hover:shadow-[0_22px_44px_-14px_rgba(0,0,0,0.75),0_0_0_1px_var(--lantern-ring)] focus-visible:z-10 focus-visible:rotate-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lantern sm:w-[324px] sm:p-3 sm:pb-5 ${tiltClass}`}
+      draggable={false}
+      className={`group relative flex w-[280px] shrink-0 cursor-pointer select-none flex-col rounded-md border border-black/10 bg-[#faf6ee] p-2.5 pb-4 text-center shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65),0_2px_6px_rgba(0,0,0,0.28)] transition-[transform,box-shadow] duration-300 ease-out-soft hover:z-10 hover:-translate-y-2.5 hover:scale-[1.02] hover:rotate-0 hover:shadow-[0_22px_44px_-14px_rgba(0,0,0,0.75),0_0_0_1px_var(--lantern-ring)] focus-visible:z-10 focus-visible:rotate-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lantern sm:w-[324px] sm:p-3 sm:pb-5 ${tiltClass}`}
     >
       {/* Subtle paper-grain sheen */}
       <span
@@ -67,8 +68,9 @@ function MomentCard({
           src={photo.thumbUrl}
           alt={photo.title}
           fill
+          draggable={false}
           sizes="(max-width: 640px) 280px, 324px"
-          className="object-cover transition-transform duration-500 ease-out-soft group-hover:scale-[1.04]"
+          className="pointer-events-none object-cover transition-transform duration-500 ease-out-soft group-hover:scale-[1.04]"
         />
       </div>
 
@@ -83,8 +85,220 @@ function MomentCard({
 }
 
 /**
- * Dual-row opposite-direction photo marquee with Polaroid studio cards and an
- * interactive Lightbox Story modal.
+ * Interactive infinite marquee row that supports:
+ * - Smooth automatic horizontal drift (`requestAnimationFrame`)
+ * - Native touch swipe on mobile & trackpad horizontal scroll
+ * - Mouse click-and-drag on desktop (with drag-vs-click threshold so dragging doesn't trigger lightbox)
+ * - Seamless infinite wrap-around in both directions
+ */
+function InteractiveMarqueeRow({
+  items,
+  direction,
+  speedPxPerSec,
+  tiltOffset,
+  paused,
+  reducedMotion,
+  onOpen,
+}: {
+  items: MomentPhoto[];
+  direction: "left" | "right";
+  speedPxPerSec: number;
+  tiltOffset: number;
+  paused: boolean;
+  reducedMotion: boolean;
+  onOpen: (photo: MomentPhoto) => void;
+}) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const floatPosRef = useRef<number>(0);
+  const isHoveredRef = useRef<boolean>(false);
+  const isPointerDraggingRef = useRef<boolean>(false);
+  const isTouchingRef = useRef<boolean>(false);
+  const manualPauseUntilRef = useRef<number>(0);
+  const dragStartXRef = useRef<number>(0);
+  const dragStartScrollRef = useRef<number>(0);
+  const didDragRef = useRef<boolean>(false);
+  const [dragging, setDragging] = useState(false);
+
+  // Initialize scroll position so right-moving rows start cleanly in the middle half.
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const half = el.scrollWidth / 2;
+    if (half > 0) {
+      const initial = direction === "right" ? half : 0;
+      el.scrollLeft = initial;
+      floatPosRef.current = initial;
+    }
+  }, [direction, items.length]);
+
+  // Continuous 60fps auto-drift + seamless infinite wrap-around.
+  useEffect(() => {
+    if (reducedMotion) return;
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const el = scrollerRef.current;
+      if (el) {
+        const half = el.scrollWidth / 2;
+        const canAutoScroll =
+          half > 0 &&
+          !paused &&
+          !isHoveredRef.current &&
+          !isPointerDraggingRef.current &&
+          !isTouchingRef.current &&
+          now >= manualPauseUntilRef.current;
+
+        if (canAutoScroll) {
+          const delta = speedPxPerSec * dt * (direction === "left" ? 1 : -1);
+          let next = floatPosRef.current + delta;
+          if (next >= half) next -= half;
+          else if (next < 0) next += half;
+          floatPosRef.current = next;
+          el.scrollLeft = next;
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [direction, speedPxPerSec, paused, reducedMotion]);
+
+  /** Keep float accumulator synced and wrap infinitely during manual touch/trackpad scroll. */
+  const handleScroll = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const half = el.scrollWidth / 2;
+    if (half <= 0) return;
+
+    let current = el.scrollLeft;
+    if (current >= half) {
+      current -= half;
+      el.scrollLeft = current;
+    } else if (current <= 0 && (isTouchingRef.current || isPointerDraggingRef.current)) {
+      current += half;
+      el.scrollLeft = current;
+    }
+    floatPosRef.current = current;
+  }, []);
+
+  /** Pause auto-scroll briefly when user scrolls horizontally with trackpad or wheel. */
+  const handleWheel = useCallback((e: React.WheelEvent<HTMLDivElement>) => {
+    if (Math.abs(e.deltaX) > 2) {
+      manualPauseUntilRef.current = performance.now() + 900;
+    }
+  }, []);
+
+  /** Desktop mouse click-and-drag support (touch devices use native browser swipe). */
+  const handlePointerDown = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    const el = scrollerRef.current;
+    if (!el) return;
+    isPointerDraggingRef.current = true;
+    didDragRef.current = false;
+    dragStartXRef.current = e.clientX;
+    dragStartScrollRef.current = el.scrollLeft;
+    setDragging(true);
+  }, []);
+
+  const handlePointerMove = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!isPointerDraggingRef.current) return;
+    const el = scrollerRef.current;
+    if (!el) return;
+    const dx = e.clientX - dragStartXRef.current;
+    if (Math.abs(dx) > 6) {
+      didDragRef.current = true;
+    }
+    const half = el.scrollWidth / 2;
+    let next = dragStartScrollRef.current - dx;
+    if (half > 0) {
+      if (next >= half) {
+        next -= half;
+        dragStartScrollRef.current -= half;
+      } else if (next < 0) {
+        next += half;
+        dragStartScrollRef.current += half;
+      }
+    }
+    el.scrollLeft = next;
+    floatPosRef.current = next;
+  }, []);
+
+  const endMouseDrag = useCallback(() => {
+    if (!isPointerDraggingRef.current) return;
+    isPointerDraggingRef.current = false;
+    setDragging(false);
+    manualPauseUntilRef.current = performance.now() + 650;
+    // Clear drag flag after click event phase completes.
+    window.setTimeout(() => {
+      didDragRef.current = false;
+    }, 0);
+  }, []);
+
+  const handleCardOpen = useCallback(
+    (photo: MomentPhoto) => {
+      if (didDragRef.current) return;
+      onOpen(photo);
+    },
+    [onOpen],
+  );
+
+  return (
+    <div
+      ref={scrollerRef}
+      onScroll={handleScroll}
+      onWheel={handleWheel}
+      onMouseEnter={() => {
+        isHoveredRef.current = true;
+      }}
+      onMouseLeave={() => {
+        isHoveredRef.current = false;
+        endMouseDrag();
+      }}
+      onTouchStart={() => {
+        isTouchingRef.current = true;
+      }}
+      onTouchEnd={() => {
+        isTouchingRef.current = false;
+        manualPauseUntilRef.current = performance.now() + 1100;
+      }}
+      onTouchCancel={() => {
+        isTouchingRef.current = false;
+        manualPauseUntilRef.current = performance.now() + 1100;
+      }}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={endMouseDrag}
+      onPointerCancel={endMouseDrag}
+      className={`no-scrollbar overflow-x-auto py-3 ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+    >
+      <div className="flex w-max items-center">
+        {[0, 1].map((copy) => (
+          <div key={copy} className="flex shrink-0 items-center gap-6 pr-6 sm:gap-8 sm:pr-8">
+            {items.map((photo, idx) => (
+              <MomentCard
+                key={`${direction}-${copy}-${photo.id}-${idx}`}
+                photo={photo}
+                tiltClass={reducedMotion ? "rotate-0" : CARD_TILTS[(idx + tiltOffset) % CARD_TILTS.length]}
+                onOpen={handleCardOpen}
+                ariaHidden={copy === 1}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Dual-row opposite-direction interactive photo marquee with white landscape
+ * Polaroid frames and an interactive Lightbox Story modal.
  */
 export default function MomentsMarquee({ photos, source }: MomentsMarqueeProps) {
   const reducedMotion = usePrefersReducedMotion();
@@ -96,7 +310,7 @@ export default function MomentsMarquee({ photos, source }: MomentsMarqueeProps) 
   );
   const selectedPhoto = selectedIndex >= 0 ? photos[selectedIndex] : null;
 
-  // Split photos across two visually distinct rows (if <= 3 photos, both rows show all photos offset).
+  // Split photos across two visually distinct rows.
   const { rowOne, rowTwo } = useMemo(() => {
     if (photos.length <= 3) {
       return {
@@ -159,8 +373,8 @@ export default function MomentsMarquee({ photos, source }: MomentsMarqueeProps) 
             Snapshots from <span className="text-lantern-gradient italic">life &amp; studio</span>
           </h2>
           <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Little moments between builds, campus days, and quiet corners. Hover any strip to pause,
-            or click a frame to read the story behind it.
+            Little moments between builds, campus days, and quiet corners. Drag or swipe any strip
+            freely, and click a Polaroid to read the story behind it.
           </p>
         </div>
 
@@ -177,77 +391,38 @@ export default function MomentsMarquee({ photos, source }: MomentsMarqueeProps) 
         </div>
       </div>
 
-      {/* Dual-Row Marquee Stage (left-padded on md+ so it starts cleanly beside the left vertical navbar) */}
-      <div className="relative overflow-hidden py-3 md:pl-[10.75rem]">
-        {/* Soft left & right fade masks */}
+      {/* Full-bleed Dual-Row Interactive Marquee Stage */}
+      <div className="relative overflow-hidden py-3">
+        {/* Symmetric soft left & right fade masks */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-linear-to-r from-background to-transparent sm:w-20 md:left-[10.75rem]"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-linear-to-r from-background to-transparent sm:w-24"
         />
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-linear-to-l from-background to-transparent sm:w-24"
         />
 
-        {reducedMotion ? (
-          /* Accessible horizontal scroll strip when the user prefers reduced motion */
-          <div className="flex gap-6 overflow-x-auto px-6 pb-4 pt-2">
-            {photos.map((photo) => (
-              <MomentCard
-                key={photo.id}
-                photo={photo}
-                tiltClass="rotate-0"
-                onOpen={openPhoto}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-7 sm:gap-9">
-            {/* Row 1: Flows Left */}
-            <div className="moments-marquee-row overflow-hidden py-3">
-              <div
-                className="moments-marquee-track moments-marquee-left flex w-max gap-6 sm:gap-8"
-                style={{ animationPlayState: isPaused ? "paused" : undefined }}
-              >
-                {[0, 1].map((copy) => (
-                  <div key={copy} className="flex shrink-0 items-center gap-6 sm:gap-8">
-                    {rowOne.map((photo, idx) => (
-                      <MomentCard
-                        key={`r1-${copy}-${photo.id}-${idx}`}
-                        photo={photo}
-                        tiltClass={CARD_TILTS[idx % CARD_TILTS.length]}
-                        onOpen={openPhoto}
-                        ariaHidden={copy === 1}
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Row 2: Flows Right */}
-            <div className="moments-marquee-row overflow-hidden py-3">
-              <div
-                className="moments-marquee-track moments-marquee-right flex w-max gap-6 sm:gap-8"
-                style={{ animationPlayState: isPaused ? "paused" : undefined }}
-              >
-                {[0, 1].map((copy) => (
-                  <div key={copy} className="flex shrink-0 items-center gap-6 sm:gap-8">
-                    {rowTwo.map((photo, idx) => (
-                      <MomentCard
-                        key={`r2-${copy}-${photo.id}-${idx}`}
-                        photo={photo}
-                        tiltClass={CARD_TILTS[(idx + 2) % CARD_TILTS.length]}
-                        onOpen={openPhoto}
-                        ariaHidden={copy === 1}
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+        <div className="flex flex-col gap-7 sm:gap-9">
+          <InteractiveMarqueeRow
+            items={rowOne}
+            direction="left"
+            speedPxPerSec={38}
+            tiltOffset={0}
+            paused={isPaused}
+            reducedMotion={reducedMotion}
+            onOpen={openPhoto}
+          />
+          <InteractiveMarqueeRow
+            items={rowTwo}
+            direction="right"
+            speedPxPerSec={34}
+            tiltOffset={2}
+            paused={isPaused}
+            reducedMotion={reducedMotion}
+            onOpen={openPhoto}
+          />
+        </div>
       </div>
 
       {/* Interactive Lightbox Story Modal */}

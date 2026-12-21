@@ -65,7 +65,7 @@ export default function GalleryCta() {
   const insets: Insets =
     layout.w > 0 && layout.h > 0
       ? isDesktop
-        ? { top: DESKTOP_TOP_INSET, right: Math.max(0, layout.w - layout.copyLeft + 44), bottom: 0, left: 184 }
+        ? { top: DESKTOP_TOP_INSET, right: Math.max(0, layout.w - layout.copyLeft + 44), bottom: 0, left: 0 }
         : { top: MOBILE_NAV_H, right: 0, bottom: Math.max(0, layout.h - layout.copyTop + 20), left: 0 }
       : { top: MOBILE_NAV_H, right: 0, bottom: 0, left: 0 };
 

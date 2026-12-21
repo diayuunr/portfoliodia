@@ -160,15 +160,6 @@
     padding-inline: clamp(1.5rem, 4vw, 4rem);
   }
 
-  /* Reserve safe horizontal breathing room for the floating left vertical liquid navbar on md+ */
-  @media (min-width: 768px) {
-    .container-editorial {
-      max-width: 1360px;
-      padding-left: clamp(11.75rem, 15vw, 12.75rem);
-      padding-right: clamp(1.5rem, 4vw, 4rem);
-    }
-  }
-
   /* Small mono kicker above headings, e.g. "01 / About". */
   .eyebrow {
     font-family: var(--font-mono), ui-monospace, monospace;
@@ -339,4 +330,13 @@
 .moments-marquee-row:hover .moments-marquee-track,
 .moments-marquee-row:focus-within .moments-marquee-track {
   animation-play-state: paused;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

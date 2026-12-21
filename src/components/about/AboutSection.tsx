@@ -84,7 +84,7 @@ export default function AboutSection() {
   const panelW = Math.min(460, layout.w * 0.42);
   const insets: Insets = isDesktop
     ? active
-      ? { top: DESKTOP_TOP_INSET, right: panelW + 40, bottom: 0, left: 184 }
+      ? { top: DESKTOP_TOP_INSET, right: panelW + 40, bottom: 0, left: 0 }
       : { top: DESKTOP_TOP_INSET, right: 0, bottom: 0, left: layout.titleRight }
     : active
       ? { top: MOBILE_NAV_H, right: 0, bottom: layout.h * 0.6, left: 0 }
