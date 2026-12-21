@@ -304,3 +304,39 @@
 .nav-liquid-tube {
   background-image: linear-gradient(180deg, var(--lantern) 0%, var(--ember) 60%, var(--terracotta) 100%);
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Moments in Frames: dual-row opposite seamless photo marquee               */
+/* -------------------------------------------------------------------------- */
+@keyframes moments-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes moments-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.moments-marquee-left {
+  animation: moments-marquee-left 44s linear infinite;
+  will-change: transform;
+}
+
+.moments-marquee-right {
+  animation: moments-marquee-right 50s linear infinite;
+  will-change: transform;
+}
+
+.moments-marquee-row:hover .moments-marquee-track,
+.moments-marquee-row:focus-within .moments-marquee-track {
+  animation-play-state: paused;
+}

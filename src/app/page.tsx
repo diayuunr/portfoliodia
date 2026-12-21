@@ -1,6 +1,7 @@
 import Hero from "@/components/home/Hero";
 import AboutSection from "@/components/about/AboutSection";
 import GalleryCta from "@/components/home/GalleryCta";
+import MomentsSection from "@/components/home/MomentsSection";
 
 export default function HomePage() {
   return (
@@ -8,6 +9,7 @@ export default function HomePage() {
       <Hero />
       <AboutSection />
       <GalleryCta />
+      <MomentsSection />
     </>
   );
 }

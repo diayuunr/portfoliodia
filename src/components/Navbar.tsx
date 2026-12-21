@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FolderKanban, Gamepad2, Home, Mail, Menu, User, X, type LucideIcon } from "lucide-react";
+import { Camera, FolderKanban, Gamepad2, Home, Mail, Menu, User, X, type LucideIcon } from "lucide-react";
 import { profile } from "@/data/portfolio";
 import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 
@@ -18,6 +18,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Home", href: "/", icon: Home },
   { label: "About", href: "/#about", icon: User },
   { label: "Projects", href: "/projects", icon: FolderKanban },
+  { label: "Moments", href: "/#moments", icon: Camera },
   { label: "Contact", href: "/#contact", icon: Mail },
   { label: "Playground", href: "/playground", icon: Gamepad2 },
 ];
@@ -30,6 +31,7 @@ const ITEM_STEP = 44;
 const HOME_SECTIONS: ReadonlyArray<{ id: string; href: string }> = [
   { id: "about", href: "/#about" },
   { id: "gallery", href: "/projects" },
+  { id: "moments", href: "/#moments" },
   { id: "contact", href: "/#contact" },
 ];
 
