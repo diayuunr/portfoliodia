@@ -79,6 +79,13 @@ export interface ProjectImage {
 /** Gallery category; the filter tabs on /projects are derived from these values. */
 export type ProjectCategory = "Web Development" | "Mobile App" | "UI/UX & Design" | "AI / Data";
 
+export interface ProjectMetric {
+  /** Concise metric or achievement highlight, e.g. "1st Place", "100+ Users", "3 AI Agents". */
+  value: string;
+  /** Short context label displayed underneath the value. */
+  label: string;
+}
+
 export interface Project {
   slug: string;
   category: ProjectCategory;
@@ -96,6 +103,10 @@ export interface Project {
   gallery?: readonly ProjectImage[];
   /** Key features, paraphrased from the description. */
   features?: readonly string[];
+  /** Scannable outcomes, scale, or competition highlights shown in the museum drawer. */
+  metrics?: readonly ProjectMetric[];
+  /** Key technical, UX, or leadership takeaways learned from building the project. */
+  learnings?: readonly string[];
   featured: boolean;
 }
 
@@ -315,6 +326,16 @@ export const projects: readonly Project[] = [
       "Premium learning content",
       "Admin console for question writers",
     ],
+    metrics: [
+      { value: "2 Exams", label: "TKA & UTBK Prep" },
+      { value: "3 Modules", label: "Tryout, Content & Admin" },
+      { value: "Ongoing", label: "Active Frontend Build" },
+    ],
+    learnings: [
+      "Building full-stack-ready routes and type-safe frontend architecture with TanStack Start and TypeScript.",
+      "Designing timed-exam interfaces (countdowns, scoring, and rankings) that stay clear and calm under test pressure.",
+      "Structuring shared UI components that serve both student tryout flows and the question-writer admin console.",
+    ],
     featured: true,
   },
   {
@@ -334,6 +355,16 @@ export const projects: readonly Project[] = [
       "6-dot Braille simulator with Perkins-style keyboard input",
       "Quizzes, XP, levels, streaks and badges",
       "Eco-learning on coasts, mangroves and tropical forests",
+    ],
+    metrics: [
+      { value: "2 Modes", label: "BISINDO & 6-Dot Braille" },
+      { value: "In-Browser", label: "Real-Time MediaPipe + TF.js" },
+      { value: "IT RUSH '26", label: "Competition Build" },
+    ],
+    learnings: [
+      "Running real-time hand-landmark and gesture recognition directly in the browser using MediaPipe and TensorFlow.js.",
+      "Translating physical Perkins-style 6-dot Braille keyboard input into an approachable interactive web simulator.",
+      "Blending accessibility, gamification (XP, streaks, badges), and mascot-driven storytelling to keep eco-learning engaging.",
     ],
     featured: true,
   },
@@ -359,6 +390,16 @@ export const projects: readonly Project[] = [
       "Safe-route check between two points",
       "Three AI agents for report verification, risk prediction and route advice",
     ],
+    metrics: [
+      { value: "1st Place", label: "TCC 2026 Vibe Code Winner" },
+      { value: "3 AI Agents", label: "Verify, Risk & Safe Route" },
+      { value: "0 Login", label: "Anonymous Incident Reports" },
+    ],
+    learnings: [
+      "Designing high-trust, low-friction safety flows so residents can submit anonymous reports in seconds without account barriers.",
+      "Presenting spatial-temporal risk heatmaps and route safety checks clearly for quick decision-making.",
+      "Integrating responsive Next.js and Framer Motion interfaces smoothly with multi-agent FastAPI, Gemini API, and Supabase backends.",
+    ],
     featured: true,
   },
   {
@@ -381,6 +422,16 @@ export const projects: readonly Project[] = [
       "Public lost & found catalog with search and status filter (Semua, Tersedia, Diambil)",
       "Item detail view with location, date found, and claim instructions",
       "Authenticated admin dashboard backed by MySQL and Docker",
+    ],
+    metrics: [
+      { value: "Full CRUD", label: "End-to-End Item Lifecycle" },
+      { value: "3 Statuses", label: "Semua, Tersedia & Diambil" },
+      { value: "Dockerized", label: "PHP & MySQL Stack" },
+    ],
+    learnings: [
+      "Owning the full request lifecycle from relational MySQL schema design to server-rendered PHP pages.",
+      "Separating public catalog search and filtering from authenticated admin CRUD workflows cleanly.",
+      "Containerizing the PHP and MySQL stack with Docker for reproducible local development.",
     ],
     featured: true,
   },
@@ -406,6 +457,16 @@ export const projects: readonly Project[] = [
       "Tax region profiling and analysis",
       "Full mobile UI, team lead and deployment",
     ],
+    metrics: [
+      { value: "100% UI", label: "Owned Entire Mobile UI" },
+      { value: "Team Lead", label: "Led Team & Deployment" },
+      { value: "Map-First", label: "Tax Region Profiling" },
+    ],
+    learnings: [
+      "Building responsive mobile-first layouts, filters, and bottom-sheet interactions using React Native, Expo, and NativeWind.",
+      "Simplifying dense location-based tax profiling data into scannable mobile map screens and reports.",
+      "Balancing hands-on UI engineering with team coordination and end-to-end app deployment.",
+    ],
     featured: true,
   },
   {
@@ -426,6 +487,15 @@ export const projects: readonly Project[] = [
       "Modernized design and user experience",
       "Built collaboratively with a student team",
     ],
+    metrics: [
+      { value: "Tech Lead", label: "Front-End Technical Lead" },
+      { value: "Full Revamp", label: "Modernized UI & UX" },
+      { value: "Team Build", label: "Student Dev Collaboration" },
+    ],
+    learnings: [
+      "Leading frontend technical decisions, code structure, and task delegation across a collaborative student engineering team.",
+      "Translating an existing student organization's identity into a modernized, faster Next.js and TypeScript website.",
+    ],
     featured: true,
   },
   {
@@ -444,6 +514,15 @@ export const projects: readonly Project[] = [
       "Landing page",
       "Login and register pages",
       "Responsive, user-friendly interface",
+    ],
+    metrics: [
+      { value: "3 Core Flows", label: "Landing, Login & Register" },
+      { value: "Responsive", label: "Mobile & Desktop Ready" },
+      { value: "Next.js + TS", label: "Type-Safe Frontend" },
+    ],
+    learnings: [
+      "Crafting welcoming onboarding and authentication screens (landing, login, and registration) with clear hierarchy and responsive behavior.",
+      "Keeping form layouts and visual spacing consistent across desktop and mobile viewports with Tailwind CSS.",
     ],
     featured: true,
   },
@@ -464,6 +543,15 @@ export const projects: readonly Project[] = [
       "Forgot-password flow",
       "Supported 100+ active bootcamp users",
     ],
+    metrics: [
+      { value: "100+ Users", label: "Active Bootcamp Learners" },
+      { value: "3 Auth Flows", label: "Login, Register & Reset" },
+      { value: "Production", label: "Live Bootcamp Platform" },
+    ],
+    learnings: [
+      "Shipping reliable authentication flows (login, registration, and forgot-password) used in production by over 100 active bootcamp participants.",
+      "Collaborating in a shared multi-developer OmahTI codebase with clean Git workflows and consistent component conventions.",
+    ],
     featured: true,
   },
   {
@@ -482,6 +570,15 @@ export const projects: readonly Project[] = [
       "First website, built with vanilla HTML/CSS/JS",
       "Made for a family business",
       "Grew their online presence",
+    ],
+    metrics: [
+      { value: "1st Website", label: "Built from Scratch" },
+      { value: "Vanilla Stack", label: "Pure HTML, CSS & JS" },
+      { value: "Real Client", label: "Family Business Presence" },
+    ],
+    learnings: [
+      "Mastering core web fundamentals—semantic HTML, responsive CSS layout, and vanilla JavaScript DOM interactions—before adopting frameworks.",
+      "Translating real small-business goals into a live website that strengthened online visibility and customer reach.",
     ],
     featured: false,
   },

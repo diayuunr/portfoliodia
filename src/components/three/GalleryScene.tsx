@@ -470,17 +470,26 @@ export default function GalleryScene({
       {/* Interactive Grand Double Main Entrance Doors (Pintu Utama Ganda) */}
       <EntranceDoubleDoors entered={entered} reducedMotion={reducedMotion} onEnter={onEnter} />
 
-      {/* Framed artworks hung alternately along left & right sunlit walls */}
+      {/* Framed artworks hung alternately along left & right sunlit walls, paired with curatorial plaques opposite */}
       {projects.map((project, index) => (
-        <CorridorArtwork
-          key={project.slug}
-          project={project}
-          index={index}
-          entered={entered}
-          scrollRef={scrollRef}
-          onFocusIndex={onFocusIndex}
-          onSelectProject={onSelectProject}
-        />
+        <group key={project.slug}>
+          <CorridorArtwork
+            project={project}
+            index={index}
+            entered={entered}
+            scrollRef={scrollRef}
+            onFocusIndex={onFocusIndex}
+            onSelectProject={onSelectProject}
+          />
+          <CorridorCuratorialPlaque
+            project={project}
+            index={index}
+            entered={entered}
+            scrollRef={scrollRef}
+            onFocusIndex={onFocusIndex}
+            onSelectProject={onSelectProject}
+          />
+        </group>
       ))}
 
       {/* Soft sunlit golden dust motes floating cheerily in the hall */}
@@ -1125,5 +1134,327 @@ function ArtworkShaderPlane({
     <mesh position={[0, 0, 0.12]} material={material}>
       <planeGeometry args={[ART_W, ART_H, 16, 12]} />
     </mesh>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Opposite-Wall 3D Curatorial Exhibition Panel (Overview, Metrics, Insight) */
+/* -------------------------------------------------------------------------- */
+
+const PLAQUE_W = 2.86;
+const PLAQUE_H = 1.84;
+
+/**
+ * Draws wrapped text onto a 2D canvas context with an explicit maximum line count
+ * and ellipsis truncation so museum wall text stays crisp and balanced.
+ */
+function drawWrappedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+  maxLines: number,
+): number {
+  const words = text.trim().split(/\s+/);
+  const lines: string[] = [];
+  let current = "";
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+      if (lines.length === maxLines - 1) break;
+    }
+  }
+  if (current && lines.length < maxLines) {
+    lines.push(current);
+  }
+
+  // Ellipsize the final line if there is remaining text that didn't fit.
+  const renderedWordCount = lines.join(" ").split(/\s+/).length;
+  if (renderedWordCount < words.length && lines.length > 0) {
+    let last = lines[lines.length - 1];
+    while (last.length > 4 && ctx.measureText(`${last}…`).width > maxWidth) {
+      last = last.slice(0, -1).trimEnd();
+    }
+    lines[lines.length - 1] = `${last}…`;
+  }
+
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, x, y + idx * lineHeight);
+  });
+
+  return y + lines.length * lineHeight;
+}
+
+/** Draws a rounded rectangle path on a 2D canvas context. */
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+/**
+ * Generates a high-DPI matte ivory curatorial museum plaque texture showing
+ * the project's overview, metrics/highlights, and primary learning takeaway.
+ */
+function useCuratorialPlaqueTexture(project: Project, index: number): THREE.CanvasTexture | null {
+  const texture = useMemo(() => {
+    try {
+      if (typeof document === "undefined") return null;
+      const w = 1280;
+      const h = 824;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+
+      // Warm archival ivory board background
+      const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, "#fffcf5");
+      bgGrad.addColorStop(1, "#f6ede0");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Delicate museum brass inner border
+      ctx.strokeStyle = "rgba(181, 128, 62, 0.36)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(24, 24, w - 48, h - 48);
+
+      const padX = 64;
+      const contentW = w - padX * 2;
+      const exhibitNum = String(index + 1).padStart(2, "0");
+
+      // Eyebrow: EXHIBIT 01 · CATEGORY · DURATION
+      ctx.fillStyle = "#b56522";
+      ctx.font = '600 20px "IBM Plex Sans", "Segoe UI", sans-serif';
+      ctx.fillText(
+        `EXHIBIT ${exhibitNum}   ·   ${project.category.toUpperCase()}   ·   ${project.duration.toUpperCase()}`,
+        padX,
+        82,
+      );
+
+      // Project Title
+      ctx.fillStyle = "#1f1914";
+      ctx.font = '600 48px Georgia, "Times New Roman", serif';
+      ctx.fillText(project.title, padX, 146, contentW);
+
+      // Role line
+      ctx.fillStyle = "#6c5b4c";
+      ctx.font = '500 22px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+      ctx.fillText(`Role: ${project.role}${project.status ? `  ·  ${project.status}` : ""}`, padX, 184, contentW);
+
+      // Subtle divider rule
+      ctx.fillStyle = "rgba(181, 128, 62, 0.25)";
+      ctx.fillRect(padX, 208, contentW, 2);
+
+      let cursorY = 236;
+
+      // Impact & Highlights stat cards (up to 3)
+      const metrics = project.metrics?.slice(0, 3) ?? [];
+      if (metrics.length > 0) {
+        const gap = 20;
+        const cardW = (contentW - gap * (metrics.length - 1)) / metrics.length;
+        const cardH = 104;
+
+        metrics.forEach((metric, idx) => {
+          const cx = padX + idx * (cardW + gap);
+          drawRoundedRect(ctx, cx, cursorY, cardW, cardH, 14);
+          ctx.fillStyle = "#f4e6cf";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(196, 134, 62, 0.35)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = "#a85616";
+          ctx.font = '700 32px Georgia, "Times New Roman", serif';
+          ctx.fillText(metric.value, cx + 22, cursorY + 48, cardW - 44);
+
+          ctx.fillStyle = "#4d3f34";
+          ctx.font = '500 18px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+          ctx.fillText(metric.label, cx + 22, cursorY + 80, cardW - 44);
+        });
+
+        cursorY += cardH + 34;
+      }
+
+      // Overview heading & paragraph
+      ctx.fillStyle = "#9b5c25";
+      ctx.font = '700 17px "IBM Plex Sans", "Segoe UI", sans-serif';
+      ctx.fillText("OVERVIEW", padX, cursorY);
+      cursorY += 32;
+
+      ctx.fillStyle = "#2f2720";
+      ctx.font = '400 23px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+      cursorY = drawWrappedText(ctx, project.description, padX, cursorY, contentW, 34, 3);
+      cursorY += 24;
+
+      // Primary "What I Learned" callout block
+      const primaryLearning = project.learnings?.[0] ?? project.features?.[0];
+      if (primaryLearning) {
+        const boxH = 118;
+        drawRoundedRect(ctx, padX, cursorY, contentW, boxH, 12);
+        ctx.fillStyle = "rgba(240, 169, 75, 0.12)";
+        ctx.fill();
+
+        // Warm amber left accent bar
+        drawRoundedRect(ctx, padX, cursorY, 7, boxH, 4);
+        ctx.fillStyle = "#d9822b";
+        ctx.fill();
+
+        ctx.fillStyle = "#9b5c25";
+        ctx.font = '700 16px "IBM Plex Sans", "Segoe UI", sans-serif';
+        ctx.fillText("KEY TAKEAWAY", padX + 26, cursorY + 32);
+
+        ctx.fillStyle = "#2b231d";
+        ctx.font = '400 21px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+        drawWrappedText(ctx, primaryLearning, padX + 26, cursorY + 64, contentW - 48, 30, 2);
+      }
+
+      // Footer strip: tech tags + interactive hint
+      ctx.fillStyle = "rgba(181, 128, 62, 0.22)";
+      ctx.fillRect(padX, h - 94, contentW, 2);
+
+      const techText = project.tech.slice(0, 5).join("  ·  ");
+      ctx.fillStyle = "#6c5b4c";
+      ctx.font = '500 18px "IBM Plex Sans", "Segoe UI", sans-serif';
+      ctx.fillText(techText, padX, h - 54, contentW - 340);
+
+      ctx.fillStyle = "#a85616";
+      ctx.font = '600 18px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+      const hint = "Click panel for full notes →";
+      const hintW = ctx.measureText(hint).width;
+      ctx.fillText(hint, w - padX - hintW, h - 54);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    } catch (error) {
+      console.warn("[GalleryScene] Failed to create curatorial plaque texture.", error);
+      return null;
+    }
+  }, [project, index]);
+
+  useEffect(() => () => texture?.dispose(), [texture]);
+  return texture;
+}
+
+/**
+ * Framed 3D curatorial exhibition board hung on the opposite sunlit wall facing
+ * each project artwork. Displays overview, metrics, and key takeaway, and opens
+ * the full `ProjectDrawer` when clicked.
+ */
+function CorridorCuratorialPlaque({
+  project,
+  index,
+  entered,
+  scrollRef,
+  onFocusIndex,
+  onSelectProject,
+}: {
+  project: Project;
+  index: number;
+  entered: boolean;
+  scrollRef: React.MutableRefObject<GalleryScrollState>;
+  onFocusIndex: (index: number) => void;
+  onSelectProject: (project: Project) => void;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const texture = useCuratorialPlaqueTexture(project, index);
+
+  // Sit directly across the corridor from the corresponding project artwork
+  const oppositeSide: -1 | 1 = exhibitSide(index) === -1 ? 1 : -1;
+  const z = exhibitZ(index);
+  const wallX = oppositeSide * (CORRIDOR_HALF_W - 0.055);
+  const rotY = -oppositeSide * (Math.PI / 2);
+
+  const frameW = PLAQUE_W + 0.14;
+  const frameH = PLAQUE_H + 0.14;
+
+  const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    if (!entered || scrollRef.current.dragging) return;
+    const dist = Math.abs(index - scrollRef.current.current);
+    if (dist > 0.75) {
+      scrollRef.current.targetYaw = oppositeSide === -1 ? 0.92 : -0.92;
+      scrollRef.current.targetPitch = 0;
+      onFocusIndex(index);
+    } else {
+      onSelectProject(project);
+    }
+  };
+
+  const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
+    if (!entered) return;
+    e.stopPropagation();
+    setHovered(true);
+    if (e.pointerType !== "touch" && typeof document !== "undefined") {
+      document.body.style.cursor = "pointer";
+    }
+  };
+
+  const handlePointerOut = () => {
+    setHovered(false);
+    if (typeof document !== "undefined") {
+      document.body.style.cursor = "auto";
+    }
+  };
+
+  return (
+    <group
+      position={[wallX, ART_CENTER_Y, z]}
+      rotation={[0, rotY, 0]}
+      onClick={handleClick}
+      onPointerOver={handlePointerOver}
+      onPointerOut={handlePointerOut}
+    >
+      {/* Subtle wall drop shadow */}
+      <mesh position={[0, -0.03, 0.004]}>
+        <planeGeometry args={[frameW + 0.1, frameH + 0.1]} />
+        <meshBasicMaterial color="#7d624a" transparent opacity={0.16} depthWrite={false} />
+      </mesh>
+
+      {/* Slim warm brass & oak museum curatorial surround */}
+      <RoundedBox args={[frameW, frameH, 0.052]} radius={0.018} smoothness={4} position={[0, 0, 0.026]}>
+        <meshStandardMaterial
+          color={hovered ? "#d9a252" : "#b8874c"}
+          roughness={0.48}
+          metalness={0.38}
+        />
+      </RoundedBox>
+
+      {/* High-DPI matte archival curatorial board */}
+      <mesh position={[0, 0, 0.056]}>
+        <planeGeometry args={[PLAQUE_W, PLAQUE_H]} />
+        <meshStandardMaterial
+          color="#ffffff"
+          map={texture ?? undefined}
+          roughness={0.86}
+          metalness={0}
+          emissive="#fff3dc"
+          emissiveIntensity={hovered ? 0.12 : 0.04}
+        />
+      </mesh>
+    </group>
   );
 }
