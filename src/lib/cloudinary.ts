@@ -20,6 +20,8 @@ export interface MomentPhoto {
   description: string;
   /** Optional date or location badge (e.g. "Surabaya · 2025"). */
   meta?: string;
+  /** Four-digit year the photo was taken (e.g. "2025") for the 35mm film edge stamp. */
+  year?: string;
   /** Natural aspect ratio width (fallback 4). */
   width: number;
   /** Natural aspect ratio height (fallback 3). */
@@ -40,6 +42,7 @@ interface CloudinaryResource {
   width?: number;
   height?: number;
   created_at?: string;
+  image_metadata?: Record<string, string | undefined>;
   context?: Record<string, unknown> & {
     custom?: Record<string, string | undefined>;
     caption?: string;
@@ -67,6 +70,7 @@ const FALLBACK_MOMENTS: readonly MomentPhoto[] = [
     description:
       "A quiet moment before diving into UI sketches, motion experiments, and late-night frontend builds.",
     meta: "Studio · Portrait",
+    year: "2025",
     width: 4,
     height: 5,
   },
@@ -78,6 +82,7 @@ const FALLBACK_MOMENTS: readonly MomentPhoto[] = [
     description:
       "Wearing the student organization uniform between committee briefings, tech workshops, and team discussions.",
     meta: "Campus · Life",
+    year: "2025",
     width: 4,
     height: 5,
   },
@@ -89,6 +94,7 @@ const FALLBACK_MOMENTS: readonly MomentPhoto[] = [
     description:
       "Where wireframes turn into interactive web prototypes—surrounded by notes, warm light, and playlists.",
     meta: "Desk · Everyday",
+    year: "2025",
     width: 4,
     height: 3,
   },
@@ -100,6 +106,7 @@ const FALLBACK_MOMENTS: readonly MomentPhoto[] = [
     description:
       "Behind the scenes of building SosioMap—iterating on map clarity and community reporting flows.",
     meta: "Build · Snapshot",
+    year: "2025",
     width: 16,
     height: 10,
   },
@@ -111,6 +118,7 @@ const FALLBACK_MOMENTS: readonly MomentPhoto[] = [
     description:
       "Design and prototyping sprint exploring heatmap visualizations and safer commuter routes.",
     meta: "Design · Sprint",
+    year: "2024",
     width: 16,
     height: 10,
   },
@@ -122,6 +130,7 @@ const FALLBACK_MOMENTS: readonly MomentPhoto[] = [
     description:
       "Testing accessible interactions and sign-language learning flows for Signify.",
     meta: "Research · Prototype",
+    year: "2024",
     width: 16,
     height: 10,
   },
@@ -179,6 +188,18 @@ function readContextField(resource: CloudinaryResource, key: string): string | u
 }
 
 /**
+ * Extracts a 4-digit year (1900–2099) from a date string or EXIF timestamp.
+ *
+ * @param raw - Arbitrary date or EXIF string (e.g. "2024:08:12 14:22:01" or "May 2025")
+ * @returns 4-digit year string or undefined
+ */
+function extractYear(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const match = raw.match(/\b(19|20)\d{2}\b/);
+  return match?.[0];
+}
+
+/**
  * Normalizes a Cloudinary resource record into a safe `MomentPhoto` view model.
  *
  * @param resource - Raw Cloudinary API resource
@@ -200,14 +221,18 @@ function normalizeResource(resource: CloudinaryResource, index: number): MomentP
 
   const date = readContextField(resource, "date");
   const location = readContextField(resource, "location");
-  const yearFallback = resource.created_at ? new Date(resource.created_at).getFullYear() : undefined;
+  const exifDate =
+    resource.image_metadata?.DateTimeOriginal ||
+    resource.image_metadata?.CreateDate ||
+    resource.image_metadata?.DateCreated;
+  const uploadYear = resource.created_at ? String(new Date(resource.created_at).getFullYear()) : undefined;
+  const year =
+    extractYear(date) ||
+    extractYear(exifDate) ||
+    (uploadYear && uploadYear !== "NaN" ? uploadYear : undefined);
+
   const metaParts = [location, date].filter(Boolean);
-  const meta =
-    metaParts.length > 0
-      ? metaParts.join(" · ")
-      : yearFallback && !Number.isNaN(yearFallback)
-        ? String(yearFallback)
-        : undefined;
+  const meta = metaParts.length > 0 ? metaParts.join(" · ") : year;
 
   return {
     id: resource.asset_id || resource.public_id || `cloudinary-${index}`,
@@ -216,6 +241,7 @@ function normalizeResource(resource: CloudinaryResource, index: number): MomentP
     title,
     description,
     meta,
+    year,
     width: resource.width && resource.width > 0 ? resource.width : 4,
     height: resource.height && resource.height > 0 ? resource.height : 3,
   };
@@ -255,7 +281,7 @@ export async function getMomentPhotos(): Promise<MomentsFetchResult> {
       },
       body: JSON.stringify({
         expression: `resource_type:image AND (asset_folder="${folder}" OR folder="${folder}")`,
-        with_field: ["context", "tags"],
+        with_field: ["context", "tags", "image_metadata"],
         sort_by: [{ created_at: "desc" }],
         max_results: 40,
       }),

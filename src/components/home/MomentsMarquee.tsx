@@ -12,14 +12,11 @@ interface MomentsMarqueeProps {
   source: "cloudinary" | "fallback";
 }
 
-/** Gentle alternating Polaroid tilts so the marquee feels tactile and organic. */
-const CARD_TILTS = ["-rotate-[2deg]", "rotate-[1.4deg]", "-rotate-[1.1deg]", "rotate-[1.8deg]"] as const;
-
 /**
- * Ensures a marquee row always has enough cards to fill wide viewports seamlessly
+ * Ensures a filmstrip row always has enough frames to fill wide viewports seamlessly
  * before doubling the track for infinite looping.
  *
- * @param items - Subset of photos assigned to one marquee row
+ * @param items - Subset of photos assigned to one filmstrip row
  * @returns Array with at least 6 entries
  */
 function ensureRowDensity(items: MomentPhoto[]): MomentPhoto[] {
@@ -32,17 +29,17 @@ function ensureRowDensity(items: MomentPhoto[]): MomentPhoto[] {
 }
 
 /**
- * Aesthetic white landscape Polaroid frame displaying strictly the photo and
- * its title on the bottom chin. Clicking opens the full story lightbox.
+ * Single 35mm analog filmstrip frame displaying strictly the landscape photo
+ * and its title underneath. Clicking opens the full story lightbox.
  */
-function MomentCard({
+function FilmFrame({
   photo,
-  tiltClass,
+  frameCode,
   onOpen,
   ariaHidden = false,
 }: {
   photo: MomentPhoto;
-  tiltClass: string;
+  frameCode: string;
   onOpen: (photo: MomentPhoto) => void;
   ariaHidden?: boolean;
 }) {
@@ -54,29 +51,33 @@ function MomentCard({
       onClick={() => onOpen(photo)}
       aria-label={`Open photo story: ${photo.title}`}
       draggable={false}
-      className={`group relative flex w-[280px] shrink-0 cursor-pointer select-none flex-col rounded-md border border-black/10 bg-[#faf6ee] p-2.5 pb-4 text-center shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65),0_2px_6px_rgba(0,0,0,0.28)] transition-[transform,box-shadow] duration-300 ease-out-soft hover:z-10 hover:-translate-y-2.5 hover:scale-[1.02] hover:rotate-0 hover:shadow-[0_22px_44px_-14px_rgba(0,0,0,0.75),0_0_0_1px_var(--lantern-ring)] focus-visible:z-10 focus-visible:rotate-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lantern sm:w-[324px] sm:p-3 sm:pb-5 ${tiltClass}`}
+      className="group relative flex w-[288px] shrink-0 cursor-pointer select-none flex-col px-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:w-[344px] sm:px-3"
     >
-      {/* Subtle paper-grain sheen */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-md bg-linear-to-br from-white/55 via-transparent to-[#e8dcc8]/35"
-      />
+      {/* Subtle analog edge exposure code */}
+      <div className="mb-1.5 flex items-center justify-between px-0.5 font-mono text-[9px] uppercase tracking-[0.22em] text-lantern/45 transition-colors duration-300 group-hover:text-lantern/85">
+        <span>{frameCode}</span>
+        <span aria-hidden>{photo.year ? `▸ DIAYU ${photo.year}` : "▸ DIAYU"}</span>
+      </div>
 
-      {/* Landscape photo print */}
-      <div className="relative aspect-[3/2] w-full overflow-hidden rounded-[3px] bg-[#1e1a17] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.1)]">
+      {/* Landscape 35mm exposure window */}
+      <div className="relative aspect-[3/2] w-full overflow-hidden rounded-[3px] bg-[#0c0a09] ring-1 ring-white/10 transition-[box-shadow,transform] duration-300 ease-out-soft group-hover:ring-lantern/60 group-hover:shadow-[0_0_26px_-6px_var(--lantern-glow)]">
         <Image
           src={photo.thumbUrl}
           alt={photo.title}
           fill
           draggable={false}
-          sizes="(max-width: 640px) 280px, 324px"
+          sizes="(max-width: 640px) 288px, 344px"
           className="pointer-events-none object-cover transition-transform duration-500 ease-out-soft group-hover:scale-[1.04]"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/25 via-transparent to-black/10 opacity-70 transition-opacity duration-300 group-hover:opacity-30"
         />
       </div>
 
-      {/* Classic white Polaroid bottom chin: strictly the title */}
-      <div className="relative mt-3 px-2 sm:mt-3.5">
-        <h3 className="truncate font-display text-[15px] italic tracking-[-0.01em] text-[#241f1a] sm:text-[17px]">
+      {/* Strictly the title beneath the film frame */}
+      <div className="mt-2.5 px-0.5">
+        <h3 className="truncate font-display text-[15px] italic tracking-[-0.01em] text-cream/90 transition-colors duration-200 group-hover:text-lantern sm:text-[17px]">
           {photo.title}
         </h3>
       </div>
@@ -85,25 +86,25 @@ function MomentCard({
 }
 
 /**
- * Interactive infinite marquee row that supports:
+ * Interactive 35mm filmstrip marquee row that supports:
  * - Smooth automatic horizontal drift (`requestAnimationFrame`)
  * - Native touch swipe on mobile & trackpad horizontal scroll
- * - Mouse click-and-drag on desktop (with drag-vs-click threshold so dragging doesn't trigger lightbox)
+ * - Mouse click-and-drag on desktop (with drag-vs-click threshold)
  * - Seamless infinite wrap-around in both directions
  */
-function InteractiveMarqueeRow({
+function InteractiveFilmRow({
   items,
+  frameNumberMap,
   direction,
   speedPxPerSec,
-  tiltOffset,
   paused,
   reducedMotion,
   onOpen,
 }: {
   items: MomentPhoto[];
+  frameNumberMap: Map<string, number>;
   direction: "left" | "right";
   speedPxPerSec: number;
-  tiltOffset: number;
   paused: boolean;
   reducedMotion: boolean;
   onOpen: (photo: MomentPhoto) => void;
@@ -119,7 +120,7 @@ function InteractiveMarqueeRow({
   const didDragRef = useRef<boolean>(false);
   const [dragging, setDragging] = useState(false);
 
-  // Initialize scroll position so right-moving rows start cleanly in the middle half.
+  // Initialize scroll position so right-moving strips start cleanly in the middle half.
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el) return;
@@ -234,7 +235,6 @@ function InteractiveMarqueeRow({
     isPointerDraggingRef.current = false;
     setDragging(false);
     manualPauseUntilRef.current = performance.now() + 650;
-    // Clear drag flag after click event phase completes.
     window.setTimeout(() => {
       didDragRef.current = false;
     }, 0);
@@ -275,30 +275,44 @@ function InteractiveMarqueeRow({
       onPointerMove={handlePointerMove}
       onPointerUp={endMouseDrag}
       onPointerCancel={endMouseDrag}
-      className={`no-scrollbar overflow-x-auto py-3 ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+      className={`no-scrollbar overflow-x-auto ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
     >
-      <div className="flex w-max items-center">
-        {[0, 1].map((copy) => (
-          <div key={copy} className="flex shrink-0 items-center gap-6 pr-6 sm:gap-8 sm:pr-8">
-            {items.map((photo, idx) => (
-              <MomentCard
-                key={`${direction}-${copy}-${photo.id}-${idx}`}
-                photo={photo}
-                tiltClass={reducedMotion ? "rotate-0" : CARD_TILTS[(idx + tiltOffset) % CARD_TILTS.length]}
-                onOpen={handleCardOpen}
-                ariaHidden={copy === 1}
-              />
-            ))}
-          </div>
-        ))}
+      {/* Continuous dark 35mm celluloid filmstrip ribbon */}
+      <div className="flex w-max flex-col border-y border-[#342c24] bg-[#110f0d] py-2 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.85)]">
+        {/* Top sprocket perforation rail */}
+        <div aria-hidden className="film-sprockets w-full" />
+
+        {/* Film frames track (duplicated 2x for seamless infinite scrolling) */}
+        <div className="flex items-stretch py-2.5 sm:py-3">
+          {[0, 1].map((copy) => (
+            <div key={copy} className="flex shrink-0 items-stretch divide-x divide-[#241e19]">
+              {items.map((photo, idx) => {
+                const frameNum = frameNumberMap.get(photo.id) ?? idx + 1;
+                const frameCode = `${String(frameNum).padStart(2, "0")}A`;
+                return (
+                  <FilmFrame
+                    key={`${direction}-${copy}-${photo.id}-${idx}`}
+                    photo={photo}
+                    frameCode={frameCode}
+                    onOpen={handleCardOpen}
+                    ariaHidden={copy === 1}
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        {/* Bottom sprocket perforation rail */}
+        <div aria-hidden className="film-sprockets w-full" />
       </div>
     </div>
   );
 }
 
 /**
- * Dual-row opposite-direction interactive photo marquee with white landscape
- * Polaroid frames and an interactive Lightbox Story modal.
+ * Dual-row opposite-direction interactive 35mm filmstrip marquee with an
+ * interactive Lightbox Story modal.
  */
 export default function MomentsMarquee({ photos, source }: MomentsMarqueeProps) {
   const reducedMotion = usePrefersReducedMotion();
@@ -310,7 +324,7 @@ export default function MomentsMarquee({ photos, source }: MomentsMarqueeProps) 
   );
   const selectedPhoto = selectedIndex >= 0 ? photos[selectedIndex] : null;
 
-  // Split photos across two visually distinct rows.
+  // Split photos across two visually distinct film rolls.
   const { rowOne, rowTwo } = useMemo(() => {
     if (photos.length <= 3) {
       return {
@@ -324,6 +338,12 @@ export default function MomentsMarquee({ photos, source }: MomentsMarqueeProps) 
       rowOne: ensureRowDensity(firstHalf),
       rowTwo: ensureRowDensity(secondHalf),
     };
+  }, [photos]);
+
+  const frameNumberMap = useMemo(() => {
+    const map = new Map<string, number>();
+    photos.forEach((p, idx) => map.set(p.id, idx + 1));
+    return map;
   }, [photos]);
 
   const openPhoto = useCallback((photo: MomentPhoto) => {
@@ -367,14 +387,14 @@ export default function MomentsMarquee({ photos, source }: MomentsMarqueeProps) 
         <div className="max-w-2xl">
           <p className="eyebrow flex items-center gap-2">
             <Camera aria-hidden size={13} />
-            Moments in frames
+            Moments on 35mm
           </p>
           <h2 id="moments-title" className="mt-2.5 text-display-sm text-foreground">
             Snapshots from <span className="text-lantern-gradient italic">life &amp; studio</span>
           </h2>
           <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Little moments between builds, campus days, and quiet corners. Drag or swipe any strip
-            freely, and click a Polaroid to read the story behind it.
+            Little moments between builds, campus days, and quiet corners. Drag or swipe any film
+            strip freely, and click a frame to read the story behind it.
           </p>
         </div>
 
@@ -385,14 +405,14 @@ export default function MomentsMarquee({ photos, source }: MomentsMarqueeProps) 
           </span>
           {source === "cloudinary" && (
             <span className="rounded-full border border-lantern/30 bg-lantern/10 px-3 py-1 text-lantern">
-              Live album
+              Live roll
             </span>
           )}
         </div>
       </div>
 
-      {/* Full-bleed Dual-Row Interactive Marquee Stage */}
-      <div className="relative overflow-hidden py-3">
+      {/* Full-bleed Dual-Row 35mm Filmstrip Stage */}
+      <div className="relative overflow-hidden py-2">
         {/* Symmetric soft left & right fade masks */}
         <div
           aria-hidden
@@ -403,21 +423,21 @@ export default function MomentsMarquee({ photos, source }: MomentsMarqueeProps) 
           className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-linear-to-l from-background to-transparent sm:w-24"
         />
 
-        <div className="flex flex-col gap-7 sm:gap-9">
-          <InteractiveMarqueeRow
+        <div className="flex flex-col gap-5 sm:gap-7">
+          <InteractiveFilmRow
             items={rowOne}
+            frameNumberMap={frameNumberMap}
             direction="left"
             speedPxPerSec={38}
-            tiltOffset={0}
             paused={isPaused}
             reducedMotion={reducedMotion}
             onOpen={openPhoto}
           />
-          <InteractiveMarqueeRow
+          <InteractiveFilmRow
             items={rowTwo}
+            frameNumberMap={frameNumberMap}
             direction="right"
             speedPxPerSec={34}
-            tiltOffset={2}
             paused={isPaused}
             reducedMotion={reducedMotion}
             onOpen={openPhoto}
