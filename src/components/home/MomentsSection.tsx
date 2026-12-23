@@ -13,7 +13,7 @@ export default async function MomentsSection() {
     <section
       id="moments"
       aria-labelledby="moments-title"
-      className="section relative isolate overflow-hidden"
+      className="relative isolate overflow-hidden pb-10 pt-20 sm:pb-14 sm:pt-24 lg:pb-16 lg:pt-28"
     >
       {/* Subtle warm lantern ambient backdrop matching the studio theme */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">

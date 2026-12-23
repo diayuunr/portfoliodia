@@ -70,14 +70,14 @@ export default function Hero() {
             style={stagger(4)}
           >
             <Link
-              href="/projects"
+              href="/#gallery"
               className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-lantern px-6 text-sm font-semibold text-primary-foreground shadow-lantern transition-[transform,background-color] duration-200 ease-out-soft hover:-translate-y-0.5 hover:bg-lantern-deep active:translate-y-0 sm:px-7 sm:text-base"
             >
               Explore Gallery
               <ArrowRight aria-hidden size={17} className="transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
             <Link
-              href="/playground"
+              href="/#playground"
               className="group inline-flex h-12 items-center justify-center gap-2 rounded-full border border-foreground/20 bg-surface/60 px-6 text-sm font-semibold text-foreground backdrop-blur transition-[transform,border-color,background-color] duration-200 ease-out-soft hover:-translate-y-0.5 hover:border-lantern/60 hover:bg-surface-raised active:translate-y-0 sm:px-7 sm:text-base"
             >
               <Gamepad2 aria-hidden size={17} className="text-lantern transition-transform duration-200 group-hover:rotate-[-8deg]" />

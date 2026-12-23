@@ -19,8 +19,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "About", href: "/#about", icon: User },
   { label: "Projects", href: "/projects", icon: FolderKanban },
   { label: "Moments", href: "/#moments", icon: Camera },
-  { label: "Contact", href: "/#contact", icon: Mail },
   { label: "Playground", href: "/playground", icon: Gamepad2 },
+  { label: "Contact", href: "/#contact", icon: Mail },
 ];
 
 /** Fixed desktop item geometry (h-10 = 40px, gap-1 = 4px) for smooth curve-outside gliding. */
@@ -32,6 +32,7 @@ const HOME_SECTIONS: ReadonlyArray<{ id: string; href: string }> = [
   { id: "about", href: "/#about" },
   { id: "gallery", href: "/projects" },
   { id: "moments", href: "/#moments" },
+  { id: "playground", href: "/playground" },
   { id: "contact", href: "/#contact" },
 ];
 
