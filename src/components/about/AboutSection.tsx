@@ -121,9 +121,9 @@ export default function AboutSection() {
       >
         <div className="container-editorial flex h-full flex-col justify-between pb-20 pt-[calc(4.5rem+1rem)] sm:pb-8 md:pt-12 lg:justify-start lg:pb-6 lg:pt-24">
           <div ref={titleRef} className="lg:w-[min(36vw,440px)]">
-            <p className="eyebrow mb-2 lg:mb-3">About &amp; Experience</p>
-            <h2 id="about-title" className="text-[1.7rem] leading-[1.1] sm:text-[2.1rem] lg:text-display-sm">
-              Step into my <span className="text-lantern-gradient italic">studio</span>
+            <p className="eyebrow mb-2 lg:mb-3">About Diayu</p>
+            <h2 id="about-title" className="text-[1.7rem] leading-[1.1] text-foreground sm:text-[2.1rem] lg:text-display-sm">
+              <span className="text-lantern-gradient italic">My desk,</span> my work.
             </h2>
             <p className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground sm:text-xs lg:mt-4 lg:text-sm">
               <MousePointerClick aria-hidden size={15} className="shrink-0 text-lantern lg:size-4" />

@@ -84,10 +84,6 @@ export default function Hero() {
               Play Interactive Mode
             </Link>
           </div>
-
-          <p className="mt-4 hidden text-xs text-muted-foreground/80 animate-fade-up md:block" style={stagger(5)}>
-            Gallery = my projects at a glance · Interactive Mode = a small 3D world to explore
-          </p>
         </div>
       </div>
     </section>

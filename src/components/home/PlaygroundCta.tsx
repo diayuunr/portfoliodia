@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Compass, Gamepad2, MapPin, Sparkles } from "lucide-react";
+import { ArrowRight, Compass, Gamepad2, MapPin } from "lucide-react";
 import { LANDMARKS, type Landmark } from "@/components/playground/landmarks";
 
 /**
@@ -243,42 +243,16 @@ export default function PlaygroundCta() {
 
         {/* ---------------- Editorial Copy & Launch CTA ---------------- */}
         <div className="flex flex-col items-start">
-          <p className="eyebrow flex items-center gap-2">
-            <Sparkles aria-hidden className="size-3.5" />
-            Interactive Mode · 3D Playground
-          </p>
+          <p className="eyebrow">Playground</p>
 
           <h2 id="playground-cta-title" className="mt-3 text-display-sm text-foreground">
-            Roam a tiny 3D island,{" "}
-            <span className="text-lantern-gradient italic">built like a game.</span>
+            Or walk around a small 3D island instead.
           </h2>
 
           <p className="mt-4 max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Want a more playful way to explore my portfolio? Step onto an interactive 3D studio
-            island, walk freely around the central plaza, and discover five glowing landmarks from
-            featured builds and tech stack to design awards and a working mailbox.
+            A tiny interactive map with five stops: projects, tools, design wins, awards, and a
+            mailbox. Move around with WASD or touch.
           </p>
-
-          <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3 sm:mt-7">
-            <div>
-              <dt className="eyebrow text-[10px] text-muted-foreground">Landmarks</dt>
-              <dd className="mt-0.5 font-display text-2xl text-foreground sm:text-3xl">
-                {String(LANDMARKS.length).padStart(2, "0")}
-              </dd>
-            </div>
-            <div>
-              <dt className="eyebrow text-[10px] text-muted-foreground">Controls</dt>
-              <dd className="mt-0.5 font-display text-2xl text-foreground sm:text-3xl">
-                WASD / Touch
-              </dd>
-            </div>
-            <div>
-              <dt className="eyebrow text-[10px] text-muted-foreground">Mode</dt>
-              <dd className="mt-0.5 font-display text-2xl text-foreground sm:text-3xl">
-                Free Roam
-              </dd>
-            </div>
-          </dl>
 
           <div className="mt-7 flex flex-wrap items-center gap-4 sm:mt-8">
             <Link

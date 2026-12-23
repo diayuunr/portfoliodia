@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Lightbulb, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { Project } from "@/data/portfolio";
 import { projectYear } from "./gallery";
@@ -139,11 +139,8 @@ export default function ProjectDrawer({ project, onClose, reducedMotion }: Props
               <p className="mt-5 leading-relaxed text-foreground/85">{project.description}</p>
 
               {project.metrics && project.metrics.length > 0 && (
-                <section aria-label="Impact and highlights" className="mt-6">
-                  <h3 className="eyebrow flex items-center gap-1.5">
-                    <Sparkles aria-hidden className="size-3.5 text-lantern" />
-                    Impact &amp; Highlights
-                  </h3>
+                <section aria-label="Highlights" className="mt-6">
+                  <h3 className="eyebrow">Highlights</h3>
                   <dl className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     {project.metrics.map((metric) => (
                       <div
@@ -178,10 +175,7 @@ export default function ProjectDrawer({ project, onClose, reducedMotion }: Props
 
               {project.learnings && project.learnings.length > 0 && (
                 <section className="mt-8 rounded-xl border border-border bg-surface-sunken/70 p-4 sm:p-5">
-                  <h3 className="eyebrow flex items-center gap-1.5">
-                    <Lightbulb aria-hidden className="size-3.5 text-lantern" />
-                    What I Learned
-                  </h3>
+                  <h3 className="eyebrow">Notes &amp; takeaways</h3>
                   <ul className="mt-3 space-y-2.5">
                     {project.learnings.map((item) => (
                       <li key={item} className="flex gap-3 text-sm leading-relaxed text-foreground/85">

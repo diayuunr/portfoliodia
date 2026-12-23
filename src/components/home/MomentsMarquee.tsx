@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Camera, ChevronLeft, ChevronRight, MapPin, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, X } from "lucide-react";
 import type { MomentPhoto } from "@/lib/cloudinary";
 import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 
@@ -314,7 +314,7 @@ function InteractiveFilmRow({
  * Dual-row opposite-direction interactive 35mm filmstrip marquee with an
  * interactive Lightbox Story modal.
  */
-export default function MomentsMarquee({ photos, source }: MomentsMarqueeProps) {
+export default function MomentsMarquee({ photos }: MomentsMarqueeProps) {
   const reducedMotion = usePrefersReducedMotion();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -383,31 +383,15 @@ export default function MomentsMarquee({ photos, source }: MomentsMarqueeProps) 
   return (
     <>
       {/* Editorial Section Header */}
-      <div className="container-editorial mb-10 flex flex-col gap-4 md:mb-14 md:flex-row md:items-end md:justify-between">
+      <div className="container-editorial mb-10 md:mb-12">
         <div className="max-w-2xl">
-          <p className="eyebrow flex items-center gap-2">
-            <Camera aria-hidden size={13} />
-            Moments on 35mm
-          </p>
+          <p className="eyebrow">Diayu's Captured Moments</p>
           <h2 id="moments-title" className="mt-2.5 text-display-sm text-foreground">
-            Snapshots from <span className="text-lantern-gradient italic">life &amp; studio</span>
+            <span className="text-lantern-gradient italic">A few frames</span> outside the screen.
           </h2>
           <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Little moments between builds, campus days, and quiet corners. Drag or swipe any film
-            strip freely, and click a frame to read the story behind it.
+            Drag or swipe the roll, click any photo to read the note behind it.
           </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 font-mono text-[11px] text-muted-foreground/90">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/70 px-3 py-1">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-lantern" />
-            {String(photos.length).padStart(2, "0")} frames
-          </span>
-          {source === "cloudinary" && (
-            <span className="rounded-full border border-lantern/30 bg-lantern/10 px-3 py-1 text-lantern">
-              Live roll
-            </span>
-          )}
         </div>
       </div>
 

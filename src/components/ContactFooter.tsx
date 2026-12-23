@@ -151,7 +151,7 @@ export default function ContactFooter() {
 
         <p className="eyebrow mt-6 sm:mt-10">Contact</p>
         <h2 id="contact-title" className="mx-auto mt-3 max-w-3xl font-display text-[1.7rem] leading-[1.1] text-foreground sm:mt-4 sm:text-display-sm">
-          Let&apos;s build something <span className="text-lantern-gradient italic">warm</span> together.
+          Say hi <span className="text-lantern-gradient italic">anytime.</span>
         </h2>
         <p className="mx-auto mt-3.5 max-w-xl text-xs leading-relaxed text-muted-foreground sm:mt-5 sm:text-base">{contact.intro}</p>
 
