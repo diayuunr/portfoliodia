@@ -103,6 +103,7 @@ export default function Navbar() {
 
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [activeHomeHref, setActiveHomeHref] = useState<string>("/");
   const [hoveredHref, setHoveredHref] = useState<string | null>(null);
   const [scrollProgress, setScrollProgress] = useState<number>(0);
@@ -228,17 +229,37 @@ export default function Navbar() {
     ? { duration: 0.01 }
     : { type: "spring" as const, stiffness: 340, damping: 28, mass: 0.7 };
 
+  const expandSpring = reducedMotion
+    ? { duration: 0.01 }
+    : { type: "spring" as const, stiffness: 320, damping: 28, mass: 0.75 };
+
   return (
     <>
       {/* ===================================================================== */}
-      {/*  DESKTOP & TABLET: Left Vertical Dock with Liquid Curve-Outside Tab   */}
+      {/*  DESKTOP & TABLET: Slim Left Icon Rail -> Expands Smoothly on Hover   */}
       {/* ===================================================================== */}
       <motion.aside
         aria-label="Primary navigation dock"
-        initial={reducedMotion ? false : { opacity: 0, x: -24 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        className="fixed left-4 top-1/2 z-nav hidden w-[156px] -translate-y-1/2 md:block"
+        initial={reducedMotion ? false : { opacity: 0, x: -20 }}
+        animate={{ opacity: 1, x: 0, width: expanded ? 156 : 56 }}
+        transition={{
+          opacity: { duration: 0.45, ease: [0.22, 1, 0.36, 1] },
+          x: { duration: 0.45, ease: [0.22, 1, 0.36, 1] },
+          width: expandSpring,
+        }}
+        onMouseEnter={() => setExpanded(true)}
+        onMouseLeave={() => {
+          setExpanded(false);
+          setHoveredHref(null);
+        }}
+        onFocus={() => setExpanded(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setExpanded(false);
+            setHoveredHref(null);
+          }
+        }}
+        className="fixed left-2.5 top-1/2 z-nav hidden -translate-y-1/2 md:block"
       >
         <div
           className={`relative overflow-hidden rounded-lg border shadow-lifted transition-colors duration-300 ${
@@ -253,27 +274,41 @@ export default function Navbar() {
             className="pointer-events-none absolute -left-8 -top-8 h-24 w-24 rounded-full bg-lantern/20 blur-2xl"
           />
 
-          {/* Brand Header */}
-          <div className="border-b border-border/80 px-3.5 pb-2.5 pt-3.5">
+          {/* Brand Header (fixed height so expanding never shifts vertical layout) */}
+          <div className="relative flex h-[52px] items-center border-b border-border/80 pl-2 pr-2">
             <Link
               href="/"
               onClick={(e) => handleNavClick(e, "/")}
               aria-label={`${profile.fullName}, home`}
-              className="group block font-display text-[1.05rem] leading-none tracking-tight text-foreground transition-colors hover:text-lantern"
+              className="group flex w-full items-center text-foreground transition-colors hover:text-lantern"
             >
-              <span className="block truncate">{profile.handle}</span>
+              {/* Collapsed monogram pinned cleanly in the slim rail */}
+              <span
+                aria-hidden={expanded}
+                className={`flex w-9 shrink-0 items-center justify-center font-display text-lg leading-none text-lantern transition-opacity duration-200 ${
+                  expanded ? "opacity-0" : "opacity-100"
+                }`}
+              >
+                d.
+              </span>
+              {/* Expanded full handle + subtle kicker */}
+              <span
+                className={`absolute left-3.5 flex flex-col whitespace-nowrap transition-[opacity,transform] duration-200 ${
+                  expanded ? "translate-x-0 opacity-100" : "pointer-events-none -translate-x-1 opacity-0"
+                }`}
+              >
+                <span className="font-display text-[1.02rem] leading-none tracking-tight">
+                  {profile.handle}
+                </span>
+                <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.22em] text-muted-foreground/80">
+                  Navigate
+                </span>
+              </span>
             </Link>
-            <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.22em] text-muted-foreground/80">
-              Navigate
-            </p>
           </div>
 
           {/* Navigation Track with Liquid Curve-Outside Active Tab */}
-          <nav
-            aria-label="Main"
-            className="relative py-4 pl-2.5 pr-1"
-            onMouseLeave={() => setHoveredHref(null)}
-          >
+          <nav aria-label="Main" className="relative py-4 pl-2 pr-1">
             {/* Continuous right-edge amber liquid spine that the active tab curves out from */}
             <span
               aria-hidden
@@ -281,7 +316,7 @@ export default function Navbar() {
             />
 
             {/* Sliding Active Indicator with Concave Top & Bottom Curve-Outside Fillets */}
-            <div aria-hidden className="pointer-events-none absolute inset-x-0 top-4 bottom-4 pl-2.5 pr-[4px]">
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 top-4 bottom-4 pl-2 pr-[4px]">
               <motion.div
                 animate={{ y: activeY }}
                 transition={liquidSpring}
@@ -323,7 +358,7 @@ export default function Navbar() {
               </motion.div>
             </div>
 
-            {/* Foreground Interactive Links */}
+            {/* Foreground Interactive Links (fixed icon slot prevents any horizontal jitter) */}
             <ul className="relative z-10 flex flex-col gap-1 pr-1">
               {NAV_ITEMS.map((item) => {
                 const active = isActive(pathname, item.href, activeHomeHref);
@@ -346,21 +381,30 @@ export default function Navbar() {
                       onFocus={() => setHoveredHref(item.href)}
                       onBlur={() => setHoveredHref(null)}
                       aria-current={active ? "page" : undefined}
-                      className={`group relative flex h-10 items-center gap-2.5 rounded-l-lg px-2.5 text-[13px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
+                      aria-label={item.label}
+                      className={`group relative flex h-10 items-center rounded-l-lg text-[13px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern ${
                         active
                           ? "font-semibold text-primary-foreground"
                           : "font-medium text-foreground/80 hover:text-foreground"
                       }`}
                     >
-                      <Icon
-                        aria-hidden
-                        size={16}
-                        strokeWidth={active ? 2.1 : 1.75}
-                        className={`shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                          active ? "text-primary-foreground" : "text-lantern/85"
+                      <span className="flex w-9 shrink-0 items-center justify-center">
+                        <Icon
+                          aria-hidden
+                          size={16}
+                          strokeWidth={active ? 2.1 : 1.75}
+                          className={`transition-transform duration-200 group-hover:scale-110 ${
+                            active ? "text-primary-foreground" : "text-lantern/85"
+                          }`}
+                        />
+                      </span>
+                      <span
+                        className={`whitespace-nowrap pr-2 transition-[opacity,transform] duration-200 ${
+                          expanded ? "translate-x-0 opacity-100" : "pointer-events-none -translate-x-1 opacity-0"
                         }`}
-                      />
-                      <span className="truncate">{item.label}</span>
+                      >
+                        {item.label}
+                      </span>
                     </Link>
                   </li>
                 );
@@ -369,9 +413,20 @@ export default function Navbar() {
           </nav>
 
           {/* Compact Scroll Percentage Footer */}
-          <div className="flex items-center justify-between border-t border-border/70 px-3.5 py-2.5 font-mono text-[10px] text-muted-foreground/80">
-            <span className="truncate">{activeItem.label}</span>
-            <span aria-hidden className="tabular-nums text-lantern/90">
+          <div className="relative flex h-9 items-center border-t border-border/70 px-2 font-mono text-[10px] text-muted-foreground/80">
+            <span
+              className={`truncate pl-1.5 transition-opacity duration-200 ${
+                expanded ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              {activeItem.label}
+            </span>
+            <span
+              aria-hidden
+              className={`tabular-nums text-lantern/90 transition-all duration-200 ${
+                expanded ? "ml-auto pr-1.5" : "absolute inset-x-0 text-center"
+              }`}
+            >
               {String(Math.round(scrollProgress * 100)).padStart(2, "0")}%
             </span>
           </div>
