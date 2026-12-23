@@ -35,17 +35,17 @@ export default function PlaygroundCta() {
       aria-labelledby="playground-cta-title"
       className="relative isolate overflow-hidden py-10 sm:py-14 lg:py-16"
     >
-      <div className="container-editorial grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-14">
+      <div className="container-editorial grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12">
         {/* ---------------- Vintage Letterpress Cartographic Map Plate ---------------- */}
-        <div className="relative mx-auto w-full max-w-[520px]">
+        <div className="relative mx-auto w-full max-w-[410px]">
           {/* Subtle aged secondary paper sheet peeking beneath for physical depth */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-2 rotate-[1.4deg] rounded-[2px] border border-[#b9a585]/40 bg-[#dfd0b4]/90 shadow-md"
+            className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-1.5 rotate-[1.4deg] rounded-[2px] border border-[#b9a585]/40 bg-[#dfd0b4]/90 shadow-md"
           />
 
           {/* Primary textured cotton-paper map sheet */}
-          <div className="relative -rotate-[0.7deg] overflow-hidden rounded-[2px] border border-[#c8b698] bg-[#efe5cf] p-3.5 text-[#2b2118] shadow-[0_22px_48px_-18px_rgba(0,0,0,0.75)] transition-transform duration-500 ease-out-soft hover:rotate-0 sm:p-4">
+          <div className="relative -rotate-[0.7deg] overflow-hidden rounded-[2px] border border-[#c8b698] bg-[#efe5cf] p-2.5 text-[#2b2118] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.72)] transition-transform duration-500 ease-out-soft hover:rotate-0 sm:p-3">
             {/* Real subtle cotton-paper fiber grain overlay */}
             <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.14] mix-blend-multiply">
               <filter id={paperGrainId}>
@@ -61,26 +61,26 @@ export default function PlaygroundCta() {
             />
 
             {/* Classic Double-Rule Letterpress Inner Border */}
-            <div className="relative border border-[#2b2118]/55 p-1">
-              <div className="border border-[#2b2118]/25 px-3.5 py-3 sm:px-4 sm:py-3.5">
+            <div className="relative border border-[#2b2118]/55 p-0.5">
+              <div className="border border-[#2b2118]/25 px-3 py-2.5">
                 {/* Vintage Plate Masthead */}
-                <div className="flex items-end justify-between gap-2 border-b border-[#2b2118]/25 pb-2">
+                <div className="flex items-end justify-between gap-2 border-b border-[#2b2118]/25 pb-1.5">
                   <div>
-                    <p className="font-mono text-[8.5px] uppercase tracking-[0.26em] text-[#6d5640]">
+                    <p className="font-mono text-[8px] uppercase tracking-[0.24em] text-[#6d5640]">
                       Plate IV · Topographic Survey
                     </p>
-                    <p className="mt-0.5 font-display text-base tracking-tight text-[#241b13] sm:text-lg">
+                    <p className="mt-0.5 font-display text-sm tracking-tight text-[#241b13] sm:text-base">
                       The Studio Island
                     </p>
                   </div>
-                  <div className="text-right font-mono text-[8.5px] uppercase tracking-[0.2em] text-[#7a422e]">
+                  <div className="text-right font-mono text-[8px] uppercase tracking-[0.18em] text-[#7a422e]">
                     <p>7°47&apos;S · 110°22&apos;E</p>
                     <p className="text-[#6d5640]">Scale 1 : 250</p>
                   </div>
                 </div>
 
                 {/* Engraved Map Illustration + Roman Numeral Markers */}
-                <div className="relative my-2.5 aspect-[420/230] w-full select-none border border-[#2b2118]/20 bg-[#e9ddc3]/65">
+                <div className="relative my-2 aspect-[420/215] w-full select-none border border-[#2b2118]/20 bg-[#e9ddc3]/65">
                   <svg
                     viewBox="0 0 420 230"
                     className="h-full w-full"
@@ -262,10 +262,10 @@ export default function PlaygroundCta() {
                   })}
                 </div>
 
-                {/* Classic Printed Map Legend (2-column index) */}
+                {/* Classic Printed Map Legend (compact index) */}
                 <ul
                   aria-label="Island landmarks legend"
-                  className="grid grid-cols-2 gap-x-4 gap-y-1 border-b border-[#2b2118]/20 pb-2.5 sm:grid-cols-3"
+                  className="grid grid-cols-2 gap-x-3 gap-y-0.5 border-b border-[#2b2118]/20 pb-2 sm:grid-cols-3"
                 >
                   {LANDMARKS.map((landmark, idx) => {
                     const marker = MAP_MARKERS[idx];
@@ -276,13 +276,13 @@ export default function PlaygroundCta() {
                           type="button"
                           onClick={() => setSelectedIndex(idx)}
                           onMouseEnter={() => setSelectedIndex(idx)}
-                          className={`flex w-full cursor-pointer items-baseline gap-1.5 text-left text-[11px] transition-colors ${
+                          className={`flex w-full cursor-pointer items-baseline gap-1 text-left text-[10.5px] transition-colors ${
                             isSel
                               ? "font-semibold text-[#9c432c]"
                               : "text-[#4f3e2f] hover:text-[#241b13]"
                           }`}
                         >
-                          <span className="w-4 shrink-0 font-display text-[10.5px] italic">
+                          <span className="w-3.5 shrink-0 font-display text-[10px] italic">
                             {marker?.roman}.
                           </span>
                           <span className="truncate">{landmark.name}</span>
@@ -293,11 +293,11 @@ export default function PlaygroundCta() {
                 </ul>
 
                 {/* Quiet Printed Curator Footnote (fixed height so plate never shifts) */}
-                <div className="flex h-[68px] flex-col justify-center overflow-hidden pt-2">
-                  <p className="truncate font-display text-[14px] italic text-[#241b13]">
+                <div className="flex h-[58px] flex-col justify-center overflow-hidden pt-1.5">
+                  <p className="truncate font-display text-[13px] italic text-[#241b13]">
                     {selectedMarker.roman}. {selected.title}
                   </p>
-                  <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-[#584737]">
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#584737]">
                     {selected.blurb}
                   </p>
                 </div>
@@ -309,7 +309,7 @@ export default function PlaygroundCta() {
         {/* ---------------- Editorial Copy & Launch CTA ---------------- */}
         <div className="flex flex-col items-start">
           <p className="eyebrow">
-            <span className="text-muted-foreground/70">04 — </span>Playground
+            Playground
           </p>
 
           <h2 id="playground-cta-title" className="mt-3 text-display-sm text-foreground">
