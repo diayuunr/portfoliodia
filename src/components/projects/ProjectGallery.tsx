@@ -290,17 +290,17 @@ export default function ProjectGallery() {
                   <CategoryDropdown value={filter} onChange={chooseFilter} />
                 </div>
 
-                {/* 3D / Classic Wall view toggle */}
+                {/* 3D Museum / 2D Wall view mode switcher */}
                 <div
                   role="group"
                   aria-label="Gallery view mode"
-                  className="inline-flex rounded-full border border-white/15 bg-black/35 p-0.5"
+                  className="inline-flex items-center rounded-full border border-lantern/40 bg-black/50 p-0.5 shadow-soft"
                 >
                   <button
                     type="button"
                     aria-pressed={true}
                     onClick={() => setMode("3d")}
-                    className="inline-flex items-center gap-1 rounded-full bg-lantern px-2.5 py-1 text-xs font-medium text-primary-foreground sm:px-3"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-lantern px-2.5 py-1 text-xs font-semibold text-primary-foreground sm:px-3"
                   >
                     <Box className="size-3.5" aria-hidden />
                     <span>3D</span>
@@ -309,10 +309,10 @@ export default function ProjectGallery() {
                     type="button"
                     aria-pressed={false}
                     onClick={() => setMode("wall")}
-                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:px-3"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-foreground/85 transition-colors hover:bg-white/10 hover:text-lantern sm:px-3"
                   >
-                    <LayoutGrid className="size-3.5" aria-hidden />
-                    <span className="hidden sm:inline">Wall</span>
+                    <LayoutGrid className="size-3.5 text-lantern" aria-hidden />
+                    <span>2D Wall</span>
                   </button>
                 </div>
               </div>
@@ -375,6 +375,18 @@ export default function ProjectGallery() {
                     );
                   })}
                 </ul>
+
+                <div className="pointer-events-auto mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px] text-muted-foreground">
+                  <span>Prefer browsing all at once?</span>
+                  <button
+                    type="button"
+                    onClick={() => setMode("wall")}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 font-medium text-lantern underline-offset-2 hover:underline"
+                  >
+                    <LayoutGrid className="size-3" aria-hidden />
+                    Switch to Wall view
+                  </button>
+                </div>
               </div>
             )}
 
@@ -397,29 +409,60 @@ export default function ProjectGallery() {
             )}
           </div>
 
-          {/* ---------------- Bottom entrance prompt OR responsive curatorial plaque ---------------- */}
+          {/* ---------------- Bottom 2-mode entrance selector OR responsive curatorial plaque ---------------- */}
           {!entered ? (
             <footer className="container-editorial pointer-events-none relative z-10 pb-4 sm:pb-7">
-              <div className="pointer-events-auto mx-auto flex max-w-lg flex-col items-center gap-2.5 rounded-2xl border border-white/12 bg-[#161210]/92 px-5 py-4 text-center shadow-lifted backdrop-blur-md sm:gap-3 sm:px-6 sm:py-5">
-                <p className="eyebrow text-[10px] sm:text-[11px]">
-                  Grand Entrance · {items.length} Works Inside
-                </p>
-                <h2 className="font-display text-xl text-foreground sm:text-3xl">
-                  Welcome to the Exhibition Hall
-                </h2>
-                <p className="hidden text-sm text-muted-foreground sm:block">
-                  Open the double doors to step onto the red carpet and walk through the sunlit gallery.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleEnter}
-                  className="mt-0.5 inline-flex items-center gap-2 rounded-full bg-lantern px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-lantern transition-transform duration-200 hover:-translate-y-0.5 hover:bg-lantern-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-7 sm:py-3"
-                >
-                  <DoorOpen className="size-4" aria-hidden />
-                  Open Doors &amp; Enter
-                </button>
-                <p className="font-mono text-[10px] text-muted-foreground/85 sm:text-[11px]">
-                  Tap the double doors · Scroll forward · Press W
+              <div className="pointer-events-auto mx-auto flex max-w-xl flex-col items-center gap-3 rounded-2xl border border-lantern/25 bg-[#161210]/94 px-4 py-4 text-center shadow-lifted backdrop-blur-md sm:gap-4 sm:px-6 sm:py-5">
+                <div>
+                  <p className="eyebrow text-[10px] sm:text-[11px]">
+                    2 Ways to Explore · {items.length} Works Inside
+                  </p>
+                  <h2 className="mt-1 font-display text-xl text-foreground sm:text-2xl">
+                    Choose your gallery view
+                  </h2>
+                </div>
+
+                {/* Explicit 2-Mode Visual Selector Cards */}
+                <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={handleEnter}
+                    className="group flex cursor-pointer items-center gap-3 rounded-xl border border-lantern/70 bg-lantern px-4 py-3 text-left text-primary-foreground shadow-lantern transition-transform duration-200 hover:-translate-y-0.5 hover:bg-lantern-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-black/15">
+                      <DoorOpen className="size-5" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 text-sm font-bold leading-tight">
+                        3D Museum Walk
+                      </span>
+                      <span className="mt-0.5 block text-[11px] leading-snug text-primary-foreground/80">
+                        Open the doors &amp; walk the corridor
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setMode("wall")}
+                    className="group flex cursor-pointer items-center gap-3 rounded-xl border border-white/18 bg-white/6 px-4 py-3 text-left text-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-lantern/60 hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-lantern/30 bg-lantern/12 text-lantern">
+                      <LayoutGrid className="size-5" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 text-sm font-semibold leading-tight group-hover:text-lantern">
+                        2D Classic Wall
+                      </span>
+                      <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">
+                        Browse all {items.length} projects at a glance
+                      </span>
+                    </span>
+                  </button>
+                </div>
+
+                <p className="font-mono text-[10px] text-muted-foreground/80 sm:text-[11px]">
+                  You can switch between 3D &amp; 2D Wall anytime from the top bar
                 </p>
               </div>
             </footer>
@@ -575,25 +618,25 @@ export default function ProjectGallery() {
                 <div
                   role="group"
                   aria-label="Gallery view mode"
-                  className="inline-flex rounded-full border border-white/15 bg-black/35 p-0.5"
+                  className="inline-flex items-center rounded-full border border-lantern/40 bg-black/50 p-0.5 shadow-soft"
                 >
                   <button
                     type="button"
                     aria-pressed={false}
                     onClick={() => setMode("3d")}
-                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:px-3"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-foreground/85 transition-colors hover:bg-white/10 hover:text-lantern sm:px-3"
                   >
-                    <Box className="size-3.5" aria-hidden />
+                    <Box className="size-3.5 text-lantern" aria-hidden />
                     <span>3D</span>
                   </button>
                   <button
                     type="button"
                     aria-pressed={true}
                     onClick={() => setMode("wall")}
-                    className="inline-flex items-center gap-1 rounded-full bg-lantern px-2.5 py-1 text-xs font-medium text-primary-foreground sm:px-3"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-lantern px-2.5 py-1 text-xs font-semibold text-primary-foreground sm:px-3"
                   >
                     <LayoutGrid className="size-3.5" aria-hidden />
-                    <span className="hidden sm:inline">Wall</span>
+                    <span>2D Wall</span>
                   </button>
                 </div>
               </div>
