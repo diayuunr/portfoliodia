@@ -156,7 +156,7 @@ export default function ContactFooter() {
         <p className="mx-auto mt-3.5 max-w-xl text-xs leading-relaxed text-muted-foreground sm:mt-5 sm:text-base">{contact.intro}</p>
 
         {/* Email + copy */}
-        <div className="mx-auto mt-7 flex w-full max-w-xl flex-col items-stretch gap-2 rounded-2xl border border-border bg-surface/70 p-2 shadow-soft backdrop-blur sm:mt-10 sm:flex-row sm:items-center">
+        <div className="mx-auto mt-7 flex w-full max-w-xl flex-col items-stretch gap-2 rounded-xl border border-foreground/12 bg-surface-sunken p-2 sm:mt-10 sm:flex-row sm:items-center">
           <span className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left">
             <Mail className="size-4 shrink-0 text-lantern" aria-hidden />
             <span ref={emailRef} className="truncate font-mono text-sm text-foreground sm:text-base">
@@ -188,20 +188,20 @@ export default function ContactFooter() {
         </p>
 
         {/* Socials */}
-        <ul className="mt-6 flex flex-wrap justify-center gap-2.5 sm:mt-8 sm:gap-3" aria-label="Social links">
+        <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2.5 sm:mt-8 sm:gap-x-8" aria-label="Social links">
           {links.map((s) => (
             <li key={s.href}>
               <a
                 href={s.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-2 rounded-full border border-border bg-surface/50 px-3.5 py-2 text-xs text-foreground transition-[border-color,color,transform,box-shadow] duration-300 ease-out-soft hover:-translate-y-0.5 hover:border-lantern hover:text-lantern hover:shadow-lantern focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-2.5 sm:px-4 sm:py-2.5 sm:text-sm"
+                className="group inline-flex items-center gap-2 border-b border-transparent pb-1 text-xs text-foreground/85 transition-colors duration-200 hover:border-lantern hover:text-lantern focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:gap-2 sm:text-sm"
               >
-                <svg viewBox="0 0 16 16" aria-hidden className="size-3.5 fill-current sm:size-4">
+                <svg viewBox="0 0 16 16" aria-hidden className="size-3.5 fill-current text-muted-foreground transition-colors group-hover:text-lantern sm:size-4">
                   {BRAND_ICONS[s.platform]}
                 </svg>
                 {PLATFORM_NAMES[s.platform] ?? s.label}
-                <ArrowUpRight className="size-3.5 opacity-50 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden />
+                <ArrowUpRight className="size-3.5 opacity-45 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden />
                 <span className="sr-only">(opens in a new tab)</span>
               </a>
             </li>

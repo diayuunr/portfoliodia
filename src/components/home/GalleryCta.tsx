@@ -138,7 +138,7 @@ export default function GalleryCta() {
       >
         <div className="container-editorial flex h-full flex-col justify-end pb-20 pt-[calc(4.5rem+1rem)] sm:pb-10 md:pt-12 lg:justify-center lg:py-10">
           <div ref={copyRef} className="pointer-events-auto lg:ml-auto lg:w-[min(44vw,520px)]">
-            <p className="eyebrow">Diayu's Selected projects</p>
+            <p className="eyebrow">Diayu&apos;s Selected projects</p>
             <h2 id="gallery-cta-title" className="mt-2 font-display text-[1.65rem] leading-[1.1] text-foreground sm:mt-3 sm:text-[2.1rem] lg:mt-4 lg:text-display-sm">
               Open the doors to see <span className="text-lantern-gradient italic">what I&apos;ve built.</span>
             </h2>

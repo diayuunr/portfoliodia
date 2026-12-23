@@ -42,7 +42,26 @@ export default function Hero() {
             className="text-[1.95rem] leading-[1.08] sm:text-display-sm md:text-[clamp(2.15rem,3.4vw,3.35rem)] lg:whitespace-nowrap animate-fade-up"
             style={stagger(1)}
           >
-            Hi, <span className="text-lantern-gradient italic">{profile.shortName}</span> is here!
+            Hi,{" "}
+            <span className="relative inline-block">
+              <span className="text-lantern-gradient italic">{profile.shortName}</span>
+              {/* Subtle hand-drawn brush underline */}
+              <svg
+                aria-hidden
+                viewBox="0 0 120 12"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute -bottom-1 left-0 h-2.5 w-full text-lantern/65"
+              >
+                <path
+                  d="M2 8.5 C 28 3.5, 68 3.2, 118 7.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>{" "}
+            is here!
           </h1>
 
           <p

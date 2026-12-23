@@ -31,15 +31,10 @@ export default function PlaygroundCta() {
       aria-labelledby="playground-cta-title"
       className="relative isolate overflow-hidden py-10 sm:py-14 lg:py-16"
     >
-      {/* Warm evening atmosphere glow behind the 3D island map */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="lantern-halo absolute left-[18%] top-[22%] h-[52vmin] w-[52vmin] rounded-full opacity-35" />
-      </div>
-
       <div className="container-editorial grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)] lg:gap-12">
         {/* ---------------- Interactive 3D Isometric Island Map ---------------- */}
         <div className="relative mx-auto w-full max-w-[480px]">
-          <div className="relative overflow-hidden rounded-2xl border border-lantern/25 bg-surface/90 p-4 shadow-lifted backdrop-blur-md sm:p-5">
+          <div className="relative overflow-hidden rounded-xl border border-foreground/12 bg-[#161310] p-4 shadow-soft sm:p-5">
             {/* Map header */}
             <div className="flex items-center justify-between gap-2 border-b border-border/80 pb-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 text-lantern">
@@ -257,7 +252,7 @@ export default function PlaygroundCta() {
           <div className="mt-7 flex flex-wrap items-center gap-4 sm:mt-8">
             <Link
               href="/playground"
-              className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-lantern px-7 text-sm font-semibold text-primary-foreground shadow-lantern transition-[transform,background-color] duration-200 ease-out-soft hover:-translate-y-0.5 hover:bg-lantern-deep active:translate-y-0 sm:text-base"
+              className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-lantern px-7 text-sm font-semibold text-primary-foreground transition-[transform,background-color] duration-200 ease-out-soft hover:-translate-y-0.5 hover:bg-lantern-deep active:translate-y-0 sm:text-base"
             >
               <Gamepad2
                 aria-hidden
