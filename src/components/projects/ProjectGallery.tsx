@@ -2,10 +2,8 @@
 
 import Link from "next/link";
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
-  ArrowUp,
   ArrowUpRight,
   Box,
   Check,
@@ -19,6 +17,7 @@ import { GalleryCanvas, type GalleryGesture } from "@/components/three";
 import type { Project } from "@/data/portfolio";
 import { usePrefersReducedMotion } from "@/hooks/useMediaQuery";
 import Exhibit from "./Exhibit";
+import MobileJoystick, { type JoystickVector } from "./MobileJoystick";
 import ProjectDrawer from "./ProjectDrawer";
 import { FILTERS, filterProjects, projectSummary, projectYear, type Filter } from "./gallery";
 
@@ -30,10 +29,10 @@ const GESTURE_ITEMS: readonly {
   hintDesktop: string;
   hintMobile: string;
 }[] = [
-  { id: "forward", label: "Walk forward", hintDesktop: "Scroll / W", hintMobile: "Hold ↑" },
-  { id: "backward", label: "Walk back", hintDesktop: "Scroll / S", hintMobile: "Hold ↓" },
-  { id: "lookLeft", label: "Look left", hintDesktop: "Drag / A", hintMobile: "Drag left" },
-  { id: "lookRight", label: "Look right", hintDesktop: "Drag / D", hintMobile: "Drag right" },
+  { id: "forward", label: "Walk forward", hintDesktop: "Scroll / W", hintMobile: "Joystick ↑" },
+  { id: "backward", label: "Walk back", hintDesktop: "Scroll / S", hintMobile: "Joystick ↓" },
+  { id: "lookLeft", label: "Look left", hintDesktop: "Drag / A", hintMobile: "Joystick ←" },
+  { id: "lookRight", label: "Look right", hintDesktop: "Drag / D", hintMobile: "Joystick →" },
 ];
 
 /**
@@ -139,7 +138,7 @@ export default function ProjectGallery() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [jumpToken, setJumpToken] = useState(0);
   const [open, setOpen] = useState<Project | null>(null);
-  const [mobileWalkDir, setMobileWalkDir] = useState<-1 | 0 | 1>(0);
+  const [mobileJoystick, setMobileJoystick] = useState<JoystickVector>({ x: 0, y: 0 });
   const [lookingAtWall, setLookingAtWall] = useState(false);
   const [hasClickedProject, setHasClickedProject] = useState(false);
 
@@ -195,7 +194,7 @@ export default function ProjectGallery() {
   const closeDrawer = useCallback(() => setOpen(null), []);
   const handleEnter = useCallback(() => setEntered(true), []);
   const handleExitLoop = useCallback(() => {
-    setMobileWalkDir(0);
+    setMobileJoystick({ x: 0, y: 0 });
     setLookingAtWall(false);
     setLoopFlash(true);
     setEntered(false);
@@ -230,7 +229,7 @@ export default function ProjectGallery() {
               jumpToken={jumpToken}
               entered={entered}
               paused={Boolean(open)}
-              mobileWalkDir={mobileWalkDir}
+              mobileJoystick={mobileJoystick}
               onEnter={handleEnter}
               onExitLoop={handleExitLoop}
               onGestureDone={handleGestureDone}
@@ -390,6 +389,12 @@ export default function ProjectGallery() {
                 <span>Click any project picture directly to view its details</span>
               </div>
             )}
+            {/* Roblox-style floating virtual joystick pinned to the bottom-left thumb zone on mobile/tablet */}
+            {entered && !open && (
+              <div className="pointer-events-auto absolute bottom-3 left-4 z-20 sm:left-6 lg:hidden">
+                <MobileJoystick onChange={setMobileJoystick} />
+              </div>
+            )}
           </div>
 
           {/* ---------------- Bottom entrance prompt OR responsive curatorial plaque ---------------- */}
@@ -459,43 +464,25 @@ export default function ProjectGallery() {
                       <ArrowUpRight className="size-3.5 sm:size-4" aria-hidden />
                     </button>
 
-                    {/* Mobile touch hold-to-walk Forward (↑) & Back (↓) controls */}
+                    {/* Mobile Prev / Next quick-jump buttons (complements the analog joystick) */}
                     <div className="flex items-center gap-1.5 sm:hidden">
                       <button
                         type="button"
-                        aria-label="Hold to walk backward"
-                        onPointerDown={(e) => {
-                          e.preventDefault();
-                          setMobileWalkDir(-1);
-                        }}
-                        onPointerUp={() => setMobileWalkDir(0)}
-                        onPointerLeave={() => setMobileWalkDir(0)}
-                        onPointerCancel={() => setMobileWalkDir(0)}
-                        className={`grid size-9 place-items-center rounded-full border text-foreground transition-colors ${
-                          mobileWalkDir === -1
-                            ? "border-lantern bg-lantern text-primary-foreground"
-                            : "border-white/20 bg-white/8 active:border-lantern"
-                        }`}
+                        onClick={() => step(-1)}
+                        disabled={safeIndex <= 0}
+                        aria-label="Previous piece"
+                        className="grid size-9 place-items-center rounded-full border border-white/20 bg-white/8 text-foreground transition-colors hover:border-lantern hover:text-lantern disabled:opacity-35"
                       >
-                        <ArrowDown className="size-4" aria-hidden />
+                        <ArrowLeft className="size-4" aria-hidden />
                       </button>
                       <button
                         type="button"
-                        aria-label="Hold to walk forward"
-                        onPointerDown={(e) => {
-                          e.preventDefault();
-                          setMobileWalkDir(1);
-                        }}
-                        onPointerUp={() => setMobileWalkDir(0)}
-                        onPointerLeave={() => setMobileWalkDir(0)}
-                        onPointerCancel={() => setMobileWalkDir(0)}
-                        className={`grid size-9 place-items-center rounded-full border text-foreground transition-colors ${
-                          mobileWalkDir === 1
-                            ? "border-lantern bg-lantern text-primary-foreground"
-                            : "border-white/20 bg-white/8 active:border-lantern"
-                        }`}
+                        onClick={() => step(1)}
+                        disabled={safeIndex >= items.length - 1}
+                        aria-label="Next piece"
+                        className="grid size-9 place-items-center rounded-full border border-white/20 bg-white/8 text-foreground transition-colors hover:border-lantern hover:text-lantern disabled:opacity-35"
                       >
-                        <ArrowUp className="size-4" aria-hidden />
+                        <ArrowRight className="size-4" aria-hidden />
                       </button>
                     </div>
 

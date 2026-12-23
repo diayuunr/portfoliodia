@@ -15,8 +15,8 @@ export interface GalleryStageProps {
   entered: boolean;
   /** Pauses keyboard walking/looking while the project detail drawer is open. */
   paused?: boolean;
-  /** Continuous walk direction from mobile touch hold buttons (-1 back, 0 idle, 1 forward). */
-  mobileWalkDir?: -1 | 0 | 1;
+  /** Analog vector from the mobile virtual thumbstick (x: -1 left..+1 right, y: +1 forward..-1 back). */
+  mobileJoystick?: { x: number; y: number };
   className?: string;
   onEnter: () => void;
   onExitLoop: () => void;
@@ -43,7 +43,7 @@ export default function GalleryStage({
   jumpToken,
   entered,
   paused = false,
-  mobileWalkDir = 0,
+  mobileJoystick = { x: 0, y: 0 },
   className,
   onEnter,
   onExitLoop,
@@ -67,6 +67,7 @@ export default function GalleryStage({
     targetPitch: 0,
     dragging: false,
     keys: { forward: false, backward: false, left: false, right: false },
+    joystick: { x: 0, y: 0 },
     lastWalkAt: 0,
   });
 
@@ -92,15 +93,14 @@ export default function GalleryStage({
     if (s.target > maxIdx) s.target = maxIdx;
   }, [projects.length]);
 
-  // Bridge mobile hold-to-walk Forward/Back touch buttons into continuous corridor walking
+  // Bridge mobile virtual joystick vector into continuous analog corridor walking & looking
   useEffect(() => {
-    const keys = scrollRef.current.keys;
-    keys.forward = mobileWalkDir === 1;
-    keys.backward = mobileWalkDir === -1;
-    if (mobileWalkDir !== 0) {
+    scrollRef.current.joystick.x = paused ? 0 : mobileJoystick.x;
+    scrollRef.current.joystick.y = paused ? 0 : mobileJoystick.y;
+    if (!paused && Math.abs(mobileJoystick.y) > 0.01) {
       scrollRef.current.lastWalkAt = performance.now();
     }
-  }, [mobileWalkDir]);
+  }, [mobileJoystick.x, mobileJoystick.y, paused]);
 
   // Wheel / trackpad scrolling: opens the grand doors if outside, otherwise walks straight down the hall
   useEffect(() => {

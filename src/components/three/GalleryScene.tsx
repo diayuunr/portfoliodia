@@ -34,6 +34,11 @@ export interface GalleryScrollState {
     left: boolean;
     right: boolean;
   };
+  /** Continuous analog mobile virtual joystick vector (x: -1 left..+1 right, y: +1 forward..-1 back). */
+  joystick: {
+    x: number;
+    y: number;
+  };
   /** Timestamp (performance.now) of the most recent walking gesture. */
   lastWalkAt: number;
 }
@@ -318,21 +323,23 @@ export default function GalleryScene({
     entryProgress.current = THREE.MathUtils.lerp(entryProgress.current, targetEntry, entrySpeed);
     if (Math.abs(targetEntry - entryProgress.current) < 0.002) entryProgress.current = targetEntry;
 
-    // 2. While inside, allow continuous keyboard walking & looking
+    // 2. While inside, allow continuous keyboard & mobile virtual joystick walking & looking
     if (entered && entryProgress.current > 0.65) {
       const walkKeyDir = (s.keys.forward ? 1 : 0) - (s.keys.backward ? 1 : 0);
-      if (walkKeyDir !== 0) {
-        s.target += walkKeyDir * WALK_KEY_SPEED * dt;
+      const walkInput = THREE.MathUtils.clamp(walkKeyDir + s.joystick.y, -1, 1);
+      if (Math.abs(walkInput) > 0.01) {
+        s.target += walkInput * WALK_KEY_SPEED * dt;
         s.lastWalkAt = performance.now();
       }
 
       const lookKeyDir = (s.keys.left ? 1 : 0) - (s.keys.right ? 1 : 0);
-      if (lookKeyDir !== 0) {
-        s.targetYaw += lookKeyDir * LOOK_KEY_SPEED * dt;
+      const lookInput = THREE.MathUtils.clamp(lookKeyDir - s.joystick.x, -1, 1);
+      if (Math.abs(lookInput) > 0.01) {
+        s.targetYaw += lookInput * LOOK_KEY_SPEED * dt;
       }
 
-      const isActivelyWalking = walkKeyDir !== 0 || performance.now() - s.lastWalkAt < 180;
-      if (isActivelyWalking && !s.dragging && lookKeyDir === 0) {
+      const isActivelyWalking = Math.abs(walkInput) > 0.01 || performance.now() - s.lastWalkAt < 180;
+      if (isActivelyWalking && !s.dragging && Math.abs(lookInput) < 0.08) {
         s.targetYaw = THREE.MathUtils.lerp(s.targetYaw, 0, Math.min(1, dt * 2.2));
         s.targetPitch = THREE.MathUtils.lerp(s.targetPitch, 0, Math.min(1, dt * 2.2));
       }
