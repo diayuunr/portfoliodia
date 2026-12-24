@@ -11,13 +11,19 @@ import { LANDMARKS, type Landmark, type LandmarkId } from "@/components/playgrou
 /*  Shared state with the DOM layer                                           */
 /* -------------------------------------------------------------------------- */
 
-/** Written by the keyboard / joystick, read every frame. */
+/** Written by the keyboard / joystick / pointer camera drag, read every frame. */
 export interface PlayInput {
   keys: Set<string>;
   /** Virtual joystick, -1..1 (y = forward). */
   joy: { x: number; y: number };
   /** True when the player presses Space or the mobile Jump button. */
   jump?: boolean;
+  /** Target horizontal camera orbit angle in radians (0 = looking down -Z). */
+  camYaw: number;
+  /** Target vertical camera pitch angle in radians. */
+  camPitch: number;
+  /** Target 3rd-person camera zoom distance. */
+  camDist: number;
 }
 
 /** Written every frame, read by the minimap. */
@@ -32,6 +38,8 @@ export interface PlaygroundWorldProps {
   player: MutableRefObject<PlayerState>;
   started: boolean;
   discovered: ReadonlySet<LandmarkId>;
+  /** Camera point-of-view mode: classic Roblox 3rd-person orbit or 1st-person eyes view. */
+  pov?: "third" | "first";
   onNear: (id: LandmarkId | null) => void;
   reducedMotion?: boolean;
 }
@@ -81,6 +89,7 @@ export default function PlaygroundWorld({
   player,
   started,
   discovered,
+  pov = "third",
   onNear,
   reducedMotion = false,
 }: PlaygroundWorldProps) {
@@ -88,6 +97,9 @@ export default function PlaygroundWorld({
   const vel = useRef(new THREE.Vector2());
   const jumpY = useRef(0);
   const jumpVy = useRef(0);
+  const camYaw = useRef(0);
+  const camPitch = useRef(0.46);
+  const camDist = useRef(10.5);
   const animState = useRef({ speed: 0, phase: 0, airborne: false });
   const nearRef = useRef<LandmarkId | null>(null);
   const lookAt = useRef(new THREE.Vector3(0, 0, 0));
@@ -98,7 +110,24 @@ export default function PlaygroundWorld({
     const dt = Math.min(rawDelta, 0.05);
     const p = player.current;
 
-    // 1. Input → velocity (camera looks down -z, so "up" walks toward -z).
+    // 0. Smooth camera orbit rotation (Q/E keys + pointer drag)
+    if (started) {
+      const k = input.current.keys;
+      const camTurn = (k.has("camLeft") ? 1 : 0) - (k.has("camRight") ? 1 : 0);
+      if (camTurn !== 0) {
+        input.current.camYaw += camTurn * 2.1 * dt;
+      }
+      const minPitch = pov === "first" ? -0.45 : 0.14;
+      const maxPitch = pov === "first" ? 0.55 : 1.08;
+      input.current.camPitch = THREE.MathUtils.clamp(input.current.camPitch, minPitch, maxPitch);
+      input.current.camDist = THREE.MathUtils.clamp(input.current.camDist, 4.5, 16);
+    }
+
+    camYaw.current += (input.current.camYaw - camYaw.current) * damp(12, dt);
+    camPitch.current += (input.current.camPitch - camPitch.current) * damp(12, dt);
+    camDist.current += (input.current.camDist - camDist.current) * damp(10, dt);
+
+    // 1. Camera-relative input → world XZ velocity (W/Up always walks where camera is facing!)
     let ix = 0;
     let iy = 0;
     let run = false;
@@ -119,10 +148,17 @@ export default function PlaygroundWorld({
       ix /= len;
       iy /= len;
     }
+
+    const sinY = Math.sin(camYaw.current);
+    const cosY = Math.cos(camYaw.current);
+    // Forward = (-sinY, -cosY), Right = (cosY, -sinY)
+    const worldDirX = -sinY * iy + cosY * ix;
+    const worldDirZ = -cosY * iy - sinY * ix;
+
     const speed = run ? RUN : WALK;
     const v = vel.current;
-    v.x += (ix * speed - v.x) * damp(len > 0.05 ? 9 : 7, dt);
-    v.y += (-iy * speed - v.y) * damp(len > 0.05 ? 9 : 7, dt);
+    v.x += (worldDirX * speed - v.x) * damp(len > 0.05 ? 9 : 7, dt);
+    v.y += (worldDirZ * speed - v.y) * damp(len > 0.05 ? 9 : 7, dt);
 
     // 1b. Vertical jump physics
     if (jumpY.current > 0 || jumpVy.current > 0) {
@@ -153,20 +189,23 @@ export default function PlaygroundWorld({
       p.z *= PLAY_R / fromCenter;
     }
 
-    // 3. Face the walking direction (shortest turn).
+    // 3. Face the walking direction (or camera gaze in 1st-person POV).
     const moving = v.length();
-    if (moving > 0.25) {
+    if (pov === "first") {
+      p.yaw = camYaw.current + Math.PI;
+    } else if (moving > 0.25) {
       const target = Math.atan2(v.x, v.y);
       let diff = target - p.yaw;
       diff = ((((diff + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI;
       p.yaw += diff * damp(12, dt);
     }
 
-    // 4. Place the R6 blocky avatar and feed walk/jump animation state.
+    // 4. Place the custom Roblox avatar and feed walk/jump animation state.
     const a = avatar.current;
     if (a) {
       a.position.set(p.x, GROUND_Y + jumpY.current, p.z);
       a.rotation.y = p.yaw;
+      a.visible = pov !== "first";
     }
     animState.current.speed = reducedMotion ? 0 : Math.min(1, moving / WALK);
     animState.current.phase += dt * (4.5 + moving * 2.4);
@@ -187,18 +226,37 @@ export default function PlaygroundWorld({
       onNear(near);
     }
 
-    // 6. Camera: slow orbit before the game starts, then a soft follow.
+    // 6. Camera: slow orbit before start → rotatable 3rd-person OR 1st-person POV once playing.
     const portrait = size.width < size.height;
     if (!started && !reducedMotion) {
       const t = state.clock.elapsedTime * 0.08;
       const r = portrait ? 30 : 23;
       camera.position.lerp(new THREE.Vector3(Math.sin(t) * r, portrait ? 19 : 14, Math.cos(t) * r), damp(2, dt));
       lookAt.current.lerp(new THREE.Vector3(0, 0, 0), damp(3, dt));
+    } else if (pov === "first") {
+      const eyeY = GROUND_Y + 1.62 + jumpY.current;
+      const desiredPos = new THREE.Vector3(p.x, eyeY, p.z);
+      const lookPitch = THREE.MathUtils.clamp(camPitch.current - 0.35, -0.5, 0.5);
+      const desiredTarget = new THREE.Vector3(
+        p.x - Math.sin(camYaw.current) * 6 * Math.cos(lookPitch),
+        eyeY - Math.sin(lookPitch) * 6,
+        p.z - Math.cos(camYaw.current) * 6 * Math.cos(lookPitch),
+      );
+      camera.position.lerp(desiredPos, damp(18, dt));
+      lookAt.current.lerp(desiredTarget, damp(18, dt));
     } else {
-      const back = portrait ? 12.5 : 9;
-      const up = portrait ? 10 : 7;
-      camera.position.lerp(new THREE.Vector3(p.x, up + jumpY.current * 0.25, p.z + back), damp(started ? 3.5 : 20, dt));
-      lookAt.current.lerp(new THREE.Vector3(p.x, 0.8 + jumpY.current * 0.35, p.z - (portrait ? 4.5 : 1)), damp(5, dt));
+      const dist = portrait ? camDist.current * 1.2 : camDist.current;
+      const horiz = dist * Math.cos(camPitch.current);
+      const vert = dist * Math.sin(camPitch.current);
+      const targetY = GROUND_Y + 1.15 + jumpY.current;
+      const desiredPos = new THREE.Vector3(
+        p.x + Math.sin(camYaw.current) * horiz,
+        Math.max(1.2, targetY + vert),
+        p.z + Math.cos(camYaw.current) * horiz,
+      );
+      const desiredTarget = new THREE.Vector3(p.x, targetY, p.z);
+      camera.position.lerp(desiredPos, damp(started ? 10 : 20, dt));
+      lookAt.current.lerp(desiredTarget, damp(12, dt));
     }
     camera.lookAt(lookAt.current);
   });
@@ -1014,10 +1072,130 @@ function LandmarkPedestal({
       </mesh>
       <pointLight position={[0, 2.2, 0]} color={landmark.color} intensity={found ? 6 : 3} distance={6} decay={2} />
 
+      {/* Floating 3D Roblox-style Game Signboard above each totem so visitors immediately see each totem's game */}
+      <TotemGameSign landmark={landmark} reducedMotion={reducedMotion} />
+
       <group ref={icon} position={[0, 1.75, 0]} rotation={[0, facing, 0]}>
         <LandmarkIcon id={landmark.id} color={landmark.color} reducedMotion={reducedMotion} />
       </group>
     </group>
+  );
+}
+
+const TOTEM_SIGN_META: Record<
+  LandmarkId,
+  { badge: string; gameName: string; playable: boolean; iconGlyph: string }
+> = {
+  tech: { badge: "PLAY NOW", gameName: "TECH MATCH", playable: true, iconGlyph: "♠" },
+  design: { badge: "COMING SOON", gameName: "COLOR EYE", playable: false, iconGlyph: "◈" },
+  projects: { badge: "COMING SOON", gameName: "GUESS BUILD", playable: false, iconGlyph: "▣" },
+  awards: { badge: "COMING SOON", gameName: "TROPHY CLIMB", playable: false, iconGlyph: "★" },
+  contact: { badge: "COMING SOON", gameName: "MAIL TOSS", playable: false, iconGlyph: "✉" },
+};
+
+/**
+ * Generates a crisp Roblox-style floating 3D game signboard texture with a unique
+ * game emblem, title, and status pill for each totem on the island.
+ */
+function useTotemSignTexture(landmark: Landmark): THREE.CanvasTexture | null {
+  const texture = useMemo(() => {
+    try {
+      if (typeof document === "undefined") return null;
+      const w = 512;
+      const h = 192;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+
+      const meta = TOTEM_SIGN_META[landmark.id];
+
+      // Crisp blocky Roblox HUD signboard body
+      ctx.beginPath();
+      ctx.roundRect(8, 8, w - 16, h - 16, 12);
+      ctx.fillStyle = "rgba(25, 27, 29, 0.94)";
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = meta.playable ? "#00d687" : landmark.color;
+      ctx.stroke();
+
+      // Left square game logo emblem
+      const boxX = 28;
+      const boxY = 36;
+      const boxS = 120;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxS, boxS, 10);
+      ctx.fillStyle = landmark.color;
+      ctx.fill();
+
+      ctx.fillStyle = "#141619";
+      ctx.font = '700 66px Georgia, "Segoe UI Symbol", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(meta.iconGlyph, boxX + boxS / 2, boxY + boxS / 2 + 4);
+
+      // Right side: Game Title + Status Pill
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '800 38px "Plus Jakarta Sans", "Segoe UI", sans-serif';
+      ctx.fillText(meta.gameName, 172, 86);
+
+      // Status pill ("▶ PLAY NOW" in Roblox green or subtle "COMING SOON")
+      const pillX = 172;
+      const pillY = 106;
+      const pillW = meta.playable ? 196 : 210;
+      const pillH = 44;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 12);
+      ctx.fillStyle = meta.playable ? "#00b06f" : "rgba(255, 255, 255, 0.14)";
+      ctx.fill();
+
+      ctx.fillStyle = meta.playable ? "#ffffff" : "rgba(255, 255, 255, 0.78)";
+      ctx.font = '700 22px "IBM Plex Sans", "Segoe UI", sans-serif';
+      ctx.fillText(meta.playable ? `▶  ${meta.badge}` : meta.badge, pillX + 20, pillY + 30);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    } catch {
+      return null;
+    }
+  }, [landmark]);
+
+  useEffect(() => () => texture?.dispose(), [texture]);
+  return texture;
+}
+
+/** Floating camera-facing 3D billboard signboard mounted above each totem. */
+function TotemGameSign({
+  landmark,
+  reducedMotion,
+}: {
+  landmark: Landmark;
+  reducedMotion: boolean;
+}) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const texture = useTotemSignTexture(landmark);
+
+  useFrame((state) => {
+    if (!meshRef.current) return;
+    meshRef.current.lookAt(state.camera.position);
+    if (!reducedMotion) {
+      meshRef.current.position.y = 3.25 + Math.sin(state.clock.elapsedTime * 2 + landmark.position[0]) * 0.08;
+    }
+  });
+
+  if (!texture) return null;
+
+  return (
+    <mesh ref={meshRef} position={[0, 3.25, 0]}>
+      <planeGeometry args={[2.35, 0.88]} />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
   );
 }
 
