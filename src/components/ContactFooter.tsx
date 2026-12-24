@@ -146,10 +146,10 @@ export default function ContactFooter() {
     >
       <div aria-hidden className="lantern-halo absolute left-1/2 top-0 -z-10 h-[30rem] w-[min(48rem,100%)] -translate-x-1/2 opacity-50" />
 
-      <section className="container-editorial pb-10 pt-0 text-center sm:pb-20 sm:pt-4">
+      <section className="container-editorial flex min-h-dvh flex-col justify-center py-12 text-center md:min-h-0 md:pb-24 md:pt-6">
         <Lantern />
 
-        <p className="eyebrow mt-3 sm:mt-8">Contact</p>
+        <p className="eyebrow mt-5 sm:mt-8">Contact</p>
         <h2 id="contact-title" className="mx-auto mt-3 max-w-3xl font-display text-[1.7rem] leading-[1.1] text-foreground sm:mt-4 sm:text-display-sm">
           Say hi <span className="text-lantern-gradient italic">anytime.</span>
         </h2>

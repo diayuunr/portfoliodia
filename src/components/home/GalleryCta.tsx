@@ -90,7 +90,7 @@ export default function GalleryCta() {
       ref={sectionRef}
       id="gallery"
       aria-labelledby="gallery-cta-title"
-      className="relative isolate h-[82svh] min-h-[540px] scroll-mt-0 overflow-hidden lg:h-[100svh] lg:min-h-[640px]"
+      className="relative isolate h-dvh min-h-[640px] scroll-mt-0 overflow-hidden"
     >
       {/* Subtle warm lantern halo behind the 3D doors so the scene melts into the studio atmosphere */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -136,8 +136,8 @@ export default function GalleryCta() {
           opening ? "opacity-0" : "opacity-100"
         }`}
       >
-        <div className="container-editorial flex h-full flex-col justify-end pb-6 pt-8 sm:pb-10 md:pt-12 lg:justify-center lg:py-10">
-          <div ref={copyRef} className="pointer-events-auto lg:ml-auto lg:w-[min(44vw,520px)]">
+        <div className="container-editorial flex h-full flex-col justify-end pb-10 pt-[calc(4.5rem+1.25rem)] sm:pb-12 md:pt-12 lg:justify-center lg:py-10">
+          <div ref={copyRef} className="pointer-events-auto flex flex-col items-center text-center lg:ml-auto lg:w-[min(44vw,520px)] lg:items-start lg:text-left">
             <p className="eyebrow">Diayu&apos;s Selected projects</p>
             <h2 id="gallery-cta-title" className="mt-2 font-display text-[1.65rem] leading-[1.1] text-foreground sm:mt-3 sm:text-[2.1rem] lg:mt-4 lg:text-display-sm">
               Open the doors to see <span className="text-lantern-gradient italic">what I&apos;ve built.</span>
@@ -152,16 +152,16 @@ export default function GalleryCta() {
               </span>
             </p>
 
-            <dl className="mt-4 flex flex-wrap items-start gap-x-6 gap-y-2.5 sm:mt-6 sm:gap-x-10 sm:gap-y-4 lg:mt-8">
+            <dl className="mt-4 flex flex-wrap items-start justify-center gap-x-6 gap-y-2.5 sm:mt-6 sm:gap-x-10 sm:gap-y-4 lg:mt-8 lg:justify-start">
               <div>
                 <dt className="eyebrow text-[10px] text-muted-foreground sm:text-eyebrow">On view</dt>
                 <dd className="mt-0.5 font-display text-2xl text-foreground sm:mt-1 sm:text-3xl lg:text-4xl">
                   {String(projects.length).padStart(2, "0")}
                 </dd>
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 lg:flex-1">
                 <dt className="eyebrow text-[10px] text-muted-foreground sm:text-eyebrow">Wings</dt>
-                <dd className="mt-1.5 flex flex-wrap gap-1.5 sm:mt-2 sm:gap-2">
+                <dd className="mt-1.5 flex flex-wrap justify-center gap-1.5 sm:mt-2 sm:gap-2 lg:justify-start">
                   {wings.map((w) => (
                     <span
                       key={w.id}
@@ -174,7 +174,7 @@ export default function GalleryCta() {
               </div>
             </dl>
 
-            <div className="mt-5 flex flex-col items-stretch gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 lg:mt-10 lg:gap-5">
+            <div className="mt-5 flex w-full max-w-sm flex-col items-center gap-2.5 sm:mt-7 sm:w-auto sm:max-w-none sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4 lg:mt-10 lg:justify-start lg:gap-5">
               <Link
                 href="/projects"
                 onClick={onLinkClick}

@@ -383,8 +383,8 @@ export default function MomentsMarquee({ photos }: MomentsMarqueeProps) {
   return (
     <>
       {/* Editorial Section Header */}
-      <div className="container-editorial mb-5 sm:mb-8 md:mb-12">
-        <div className="max-w-2xl">
+      <div className="container-editorial mb-7 sm:mb-10 md:mb-12">
+        <div className="mx-auto max-w-2xl text-center md:mx-0 md:text-left">
           <p className="eyebrow">Diayu&apos;s Captured Moments</p>
           <h2 id="moments-title" className="mt-2.5 text-display-sm text-foreground">
             <span className="text-lantern-gradient italic">A few frames</span> outside the screen.

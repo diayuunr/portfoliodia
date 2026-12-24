@@ -13,7 +13,7 @@ export default async function MomentsSection() {
     <section
       id="moments"
       aria-labelledby="moments-title"
-      className="relative isolate overflow-hidden pb-6 pt-8 sm:pb-12 sm:pt-16 lg:pb-16 lg:pt-24"
+      className="relative isolate flex min-h-dvh flex-col justify-center overflow-hidden py-16 md:min-h-0 md:py-20 lg:py-24"
     >
       <MomentsMarquee photos={photos} source={source} />
     </section>

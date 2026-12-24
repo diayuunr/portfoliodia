@@ -97,7 +97,7 @@ export default function AboutSection() {
       ref={sectionRef}
       id="about"
       aria-labelledby="about-title"
-      className="relative isolate h-[84svh] min-h-[540px] scroll-mt-0 overflow-hidden lg:h-[100svh] lg:min-h-[600px]"
+      className="relative isolate h-dvh min-h-[600px] scroll-mt-0 overflow-hidden"
     >
       {/* ---------- The desk, as the whole background ---------- */}
       <div className="absolute inset-0">
@@ -119,13 +119,13 @@ export default function AboutSection() {
         inert={active !== null}
         className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${active ? "opacity-0" : "opacity-100"}`}
       >
-        <div className="container-editorial flex h-full flex-col justify-between pb-6 pt-10 sm:pb-8 md:pt-12 lg:justify-start lg:pb-6 lg:pt-24">
-          <div ref={titleRef} className="lg:w-[min(36vw,440px)]">
+        <div className="container-editorial flex h-full flex-col justify-between pb-10 pt-[calc(4.5rem+1.25rem)] sm:pb-10 md:pt-12 lg:justify-start lg:pb-6 lg:pt-24">
+          <div ref={titleRef} className="flex flex-col items-center text-center lg:w-[min(36vw,440px)] lg:items-start lg:text-left">
             <p className="eyebrow mb-2 lg:mb-3">About Diayu</p>
             <h2 id="about-title" className="text-[1.7rem] leading-[1.1] text-foreground sm:text-[2.1rem] lg:text-display-sm">
               <span className="text-lantern-gradient italic">My desk,</span> my work.
             </h2>
-            <p className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground sm:text-xs lg:mt-4 lg:text-sm">
+            <p className="mt-2 flex items-center justify-center gap-2 text-[11px] text-muted-foreground sm:text-xs lg:mt-4 lg:justify-start lg:text-sm">
               <MousePointerClick aria-hidden size={15} className="shrink-0 text-lantern lg:size-4" />
               <span className="hidden lg:inline">Click a numbered pin on the desk, or a chapter below.</span>
               <span className="lg:hidden">Tap a pin or chapter below.</span>

@@ -1,342 +1,228 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
-import { ArrowRight, Gamepad2 } from "lucide-react";
+import { useState } from "react";
+import { Play } from "lucide-react";
 import { LANDMARKS, type Landmark } from "@/components/playground/landmarks";
 
 /**
- * Engraved cartographic coordinates on the island plate (viewBox 0 0 420 230)
- * using classic Roman numerals so no bulky UI pills obscure the map illustration.
- */
-const MAP_MARKERS: readonly { x: number; y: number; roman: string }[] = [
-  { x: 212, y: 54, roman: "I" }, // Gallery easel
-  { x: 316, y: 102, roman: "II" }, // Tech totem
-  { x: 274, y: 176, roman: "III" }, // Design corner
-  { x: 146, y: 174, roman: "IV" }, // Trophy stand
-  { x: 104, y: 102, roman: "V" }, // Mailbox
-];
-
-/**
- * Home-page CTA section inviting visitors into the full-screen 3D `/playground` island.
- * Designed as an authentic vintage letterpress / botanical trail map plate printed on
- * textured cotton paper—with double hairline borders, coordinate ticks, an engraved
- * compass rose, clean Roman-numeral map markers, and a classic printed legend below.
+ * Home-page CTA section styled after a classic Roblox Experience page card:
+ * bright blocky-island thumbnail with studded grass, SpawnLocation pad & R6 avatar,
+ * interactive 5-badge preview strip, and the signature Roblox green Play button.
  */
 export default function PlaygroundCta() {
-  const paperGrainId = useId().replace(/:/g, "");
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const selected: Landmark = LANDMARKS[selectedIndex] ?? LANDMARKS[0];
-  const selectedMarker = MAP_MARKERS[selectedIndex] ?? MAP_MARKERS[0];
 
   return (
     <section
       id="playground"
       aria-labelledby="playground-cta-title"
-      className="relative isolate overflow-hidden py-6 sm:py-12 lg:py-16"
+      className="relative isolate flex min-h-dvh flex-col justify-center overflow-hidden py-16 lg:min-h-0 lg:py-20"
     >
-      <div className="container-editorial grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12">
-        {/* ---------------- Vintage Letterpress Cartographic Map Plate ---------------- */}
-        <div className="relative mx-auto w-full max-w-[410px]">
-          {/* Subtle aged secondary paper sheet peeking beneath for physical depth */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-1.5 rotate-[1.4deg] rounded-[2px] border border-[#b9a585]/40 bg-[#dfd0b4]/90 shadow-md"
-          />
+      <div className="container-editorial grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-12">
+        {/* ---------------- Roblox Experience Preview Card ---------------- */}
+        <div className="mx-auto w-full max-w-[440px] overflow-hidden rounded-xl border border-white/12 bg-[#1c1e21] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.72)]">
+          {/* Vibrant Roblox-style blocky island game thumbnail */}
+          <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#6cb8ff]">
+            <svg
+              viewBox="0 0 480 300"
+              className="h-full w-full"
+              role="img"
+              aria-label="Roblox-style blocky island thumbnail with studded grass, spawn pad, trees and blocky avatar"
+            >
+              <defs>
+                <linearGradient id="rbx-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#4da3ff" />
+                  <stop offset="68%" stopColor="#93d1ff" />
+                  <stop offset="100%" stopColor="#d9f0ff" />
+                </linearGradient>
+                <pattern id="rbx-studs" width="16" height="10" patternUnits="userSpaceOnUse">
+                  <ellipse cx="8" cy="5" rx="4.2" ry="2.2" fill="#3d933a" opacity="0.45" />
+                  <ellipse cx="8" cy="4.2" rx="3.4" ry="1.6" fill="#68c963" opacity="0.55" />
+                </pattern>
+              </defs>
 
-          {/* Primary textured cotton-paper map sheet */}
-          <div className="relative -rotate-[0.7deg] overflow-hidden rounded-[2px] border border-[#c8b698] bg-[#efe5cf] p-2.5 text-[#2b2118] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.72)] transition-transform duration-500 ease-out-soft hover:rotate-0 sm:p-3">
-            {/* Real subtle cotton-paper fiber grain overlay */}
-            <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.14] mix-blend-multiply">
-              <filter id={paperGrainId}>
-                <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" />
-              </filter>
-              <rect width="100%" height="100%" filter={`url(#${paperGrainId})`} />
+              {/* Bright daytime Roblox sky */}
+              <rect width="480" height="300" fill="url(#rbx-sky)" />
+
+              {/* Classic blocky white Roblox clouds */}
+              <g fill="#ffffff" opacity="0.92">
+                <rect x="44" y="34" width="66" height="18" rx="2" />
+                <rect x="60" y="22" width="36" height="14" rx="2" />
+                <rect x="336" y="46" width="84" height="20" rx="2" />
+                <rect x="356" y="32" width="44" height="16" rx="2" />
+                <rect x="198" y="24" width="52" height="14" rx="2" opacity="0.75" />
+              </g>
+
+              {/* Floating blocky island cliff base */}
+              <polygon points="62,196 418,196 392,248 88,248" fill="#7c563a" />
+              <polygon points="88,248 392,248 352,282 128,282" fill="#5e402b" />
+
+              {/* Studded vibrant Roblox green baseplate */}
+              <polygon points="48,176 432,176 418,200 62,200" fill="#4eb34a" />
+              <polygon points="48,176 432,176 418,200 62,200" fill="url(#rbx-studs)" />
+              <rect x="62" y="196" width="356" height="8" fill="#3c8e39" />
+
+              {/* Blocky Roblox trees (left & right) */}
+              <g>
+                <rect x="92" y="128" width="14" height="52" fill="#7c4f30" />
+                <rect x="74" y="96" width="50" height="36" fill="#3c9b41" />
+                <rect x="82" y="76" width="34" height="24" fill="#4fb553" />
+
+                <rect x="372" y="120" width="16" height="60" fill="#7c4f30" />
+                <rect x="350" y="84" width="60" height="40" fill="#3c9b41" />
+                <rect x="360" y="64" width="40" height="24" fill="#4fb553" />
+              </g>
+
+              {/* 5 glowing landmark blocks in background */}
+              {LANDMARKS.map((l, idx) => {
+                const bx = 136 + idx * 52;
+                const isSel = idx === selectedIndex;
+                return (
+                  <g key={l.id} opacity={isSel ? 1 : 0.78}>
+                    <rect
+                      x={bx - 11}
+                      y={isSel ? 142 : 148}
+                      width="22"
+                      height={isSel ? 34 : 28}
+                      fill={l.color}
+                      stroke="#1c1e21"
+                      strokeWidth="1.5"
+                    />
+                    <rect x={bx - 7} y={isSel ? 146 : 152} width="14" height="5" fill="#ffffff" opacity="0.35" />
+                  </g>
+                );
+              })}
+
+              {/* Classic grey Roblox SpawnLocation pad in center */}
+              <polygon points="196,178 284,178 294,192 186,192" fill="#9ea4ab" stroke="#5b6168" strokeWidth="1.5" />
+              <ellipse cx="240" cy="185" rx="22" ry="4.5" fill="none" stroke="#ffffff" strokeWidth="2.2" />
+              <circle cx="240" cy="185" r="3.5" fill="#ffffff" />
+
+              {/* Diayu's Custom Roblox Avatar (Burgundy Beret, Silver-Burgundy Hair, Crop Top, Wide Baggy Jeans) */}
+              <g transform="translate(240, 118)">
+                {/* Wide A-line charcoal baggy jeans */}
+                <polygon points="-11,36 -1,36 -2,64 -15,64" fill="#272930" stroke="#18191e" strokeWidth="1.2" />
+                <polygon points="1,36 11,36 15,64 2,64" fill="#272930" stroke="#18191e" strokeWidth="1.2" />
+                {/* Subtle knee straps & burgundy accent */}
+                <line x1="-13" y1="50" x2="-2" y2="50" stroke="#4a4e5c" strokeWidth="2.5" />
+                <line x1="2" y1="52" x2="13" y2="52" stroke="#4a4e5c" strokeWidth="2.5" />
+                <rect x="4" y="45" width="5" height="12" fill="#6b202d" opacity="0.75" />
+                {/* Fair midriff & shoulders */}
+                <rect x="-10" y="12" width="20" height="24" fill="#f2d3be" />
+                {/* Deep burgundy ruffled crop top */}
+                <rect x="-11" y="14" width="22" height="18" rx="1.5" fill="#5c1a25" stroke="#3c1018" strokeWidth="1" />
+                {/* Slim fair arms */}
+                <rect x="-17" y="13" width="6" height="23" rx="2" fill="#f2d3be" stroke="#c8a58e" strokeWidth="0.9" />
+                <rect x="11" y="13" width="6" height="23" rx="2" fill="#f2d3be" stroke="#c8a58e" strokeWidth="0.9" />
+                {/* Long silver-white to burgundy ombre hair strands */}
+                <path d="M -13 -8 L -18 39 L -10 39 L -9 -4 Z" fill="#5e1b27" />
+                <path d="M -13 -8 L -16 14 L -10 14 L -9 -4 Z" fill="#ebe4e8" />
+                <path d="M 13 -8 L 18 39 L 10 39 L 9 -4 Z" fill="#5e1b27" />
+                <path d="M 13 -8 L 16 14 L 10 14 L 9 -4 Z" fill="#ebe4e8" />
+                {/* Expressive chibi head + bangs + anime eyes */}
+                <rect x="-12" y="-13" width="24" height="23" rx="6" fill="#f2d3be" stroke="#c8a58e" strokeWidth="0.9" />
+                <path d="M -12 -6 Q -6 -13, 0 -7 Q 6 -13, 12 -6 L 12 -13 L -12 -13 Z" fill="#ebe4e8" />
+                <ellipse cx="-5" cy="-1" rx="3" ry="2.4" fill="#2c313b" />
+                <ellipse cx="5" cy="-1" rx="3" ry="2.4" fill="#2c313b" />
+                <circle cx="-5.8" cy="-1.8" r="0.9" fill="#ffffff" />
+                <circle cx="4.2" cy="-1.8" r="0.9" fill="#ffffff" />
+                <ellipse cx="-7" cy="3" rx="2.8" ry="1.4" fill="#e58d8d" opacity="0.45" />
+                <ellipse cx="7" cy="3" rx="2.8" ry="1.4" fill="#e58d8d" opacity="0.45" />
+                {/* Puffed burgundy beret + side heart charm */}
+                <ellipse cx="0" cy="-16" rx="16" ry="8.5" fill="#5f1d28" stroke="#3c1018" strokeWidth="1.2" />
+                <rect x="-13" y="-12" width="26" height="3.5" rx="1.5" fill="#3c1018" />
+                <circle cx="-13" cy="-14" r="2.6" fill="#2b1216" stroke="#e8cfd4" strokeWidth="0.8" />
+              </g>
             </svg>
 
-            {/* Warm aged-edge paper vignette */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_58%,rgba(130,98,62,0.22)_100%)]"
-            />
+            {/* Top-left subtle Roblox-style tag */}
+            <span className="absolute left-3 top-3 rounded-md bg-[#191b1d]/80 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
+              3D Studio Obby
+            </span>
+          </div>
 
-            {/* Classic Double-Rule Letterpress Inner Border */}
-            <div className="relative border border-[#2b2118]/55 p-0.5">
-              <div className="border border-[#2b2118]/25 px-3 py-2.5">
-                {/* Vintage Plate Masthead */}
-                <div className="flex items-end justify-between gap-2 border-b border-[#2b2118]/25 pb-1.5">
-                  <div>
-                    <p className="font-mono text-[8px] uppercase tracking-[0.24em] text-[#6d5640]">
-                      Plate IV · Topographic Survey
-                    </p>
-                    <p className="mt-0.5 font-display text-sm tracking-tight text-[#241b13] sm:text-base">
-                      The Studio Island
-                    </p>
-                  </div>
-                  <div className="text-right font-mono text-[8px] uppercase tracking-[0.18em] text-[#7a422e]">
-                    <p>7°47&apos;S · 110°22&apos;E</p>
-                    <p className="text-[#6d5640]">Scale 1 : 250</p>
-                  </div>
-                </div>
-
-                {/* Engraved Map Illustration + Roman Numeral Markers */}
-                <div className="relative my-2 aspect-[420/215] w-full select-none border border-[#2b2118]/20 bg-[#e9ddc3]/65">
-                  <svg
-                    viewBox="0 0 420 230"
-                    className="h-full w-full"
-                    role="img"
-                    aria-label="Vintage topographic map of the 3D studio island with five Roman numeral landmarks"
+          {/* Interactive 5-Badge Landmark Selector Strip */}
+          <div className="p-4">
+            <div className="flex flex-wrap gap-1.5">
+              {LANDMARKS.map((landmark, idx) => {
+                const isSel = idx === selectedIndex;
+                return (
+                  <button
+                    key={landmark.id}
+                    type="button"
+                    onClick={() => setSelectedIndex(idx)}
+                    onMouseEnter={() => setSelectedIndex(idx)}
+                    aria-pressed={isSel}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[10px] font-medium transition-colors ${
+                      isSel
+                        ? "border-white/30 bg-[#2b2e33] text-white"
+                        : "border-white/10 bg-[#232529] text-white/65 hover:border-white/25 hover:text-white"
+                    }`}
                   >
-                    {/* Fine antique map coordinate ticks along all four edges */}
-                    <g stroke="#2b2118" strokeOpacity="0.28" strokeWidth="0.75">
-                      {[42, 84, 126, 168, 210, 252, 294, 336, 378].map((tx) => (
-                        <g key={tx}>
-                          <line x1={tx} y1="0" x2={tx} y2="5" />
-                          <line x1={tx} y1="225" x2={tx} y2="230" />
-                        </g>
-                      ))}
-                      {[38, 76, 115, 154, 192].map((ty) => (
-                        <g key={ty}>
-                          <line x1="0" y1={ty} x2="5" y2={ty} />
-                          <line x1="415" y1={ty} x2="420" y2={ty} />
-                        </g>
-                      ))}
-                    </g>
-
-                    {/* Faint sepia latitude / longitude rhumb lines */}
-                    <g stroke="#2b2118" strokeOpacity="0.08" strokeWidth="0.6">
-                      <line x1="210" y1="0" x2="210" y2="230" />
-                      <line x1="0" y1="115" x2="420" y2="115" />
-                      <line x1="90" y1="0" x2="330" y2="230" />
-                      <line x1="330" y1="0" x2="90" y2="230" />
-                    </g>
-
-                    {/* Outer coastal water-line ripple contours (engraved cartography style) */}
-                    <path
-                      d="M 66 116 C 54 74, 102 28, 174 22 C 244 16, 322 36, 354 82 C 380 120, 366 182, 318 206 C 266 230, 166 228, 112 204 C 66 184, 76 150, 66 116 Z"
-                      fill="none"
-                      stroke="#2b2118"
-                      strokeOpacity="0.12"
-                      strokeWidth="0.8"
+                    <span
+                      aria-hidden
+                      className="size-2 rounded-[2px]"
+                      style={{ backgroundColor: landmark.color }}
                     />
-                    <path
-                      d="M 74 116 C 64 78, 108 35, 176 29 C 240 24, 314 42, 344 84 C 368 118, 356 175, 312 198 C 264 221, 170 220, 120 198 C 78 179, 84 148, 74 116 Z"
-                      fill="none"
-                      stroke="#2b2118"
-                      strokeOpacity="0.2"
-                      strokeWidth="0.8"
-                      strokeDasharray="2 3"
-                    />
+                    {landmark.name}
+                  </button>
+                );
+              })}
+            </div>
 
-                    {/* Main vintage olive-wash island landmass */}
-                    <path
-                      d="M 82 116 C 72 82, 114 42, 178 36 C 238 30, 306 48, 334 86 C 356 118, 346 168, 304 190 C 260 212, 176 212, 128 190 C 88 172, 92 146, 82 116 Z"
-                      fill="#d6d1b6"
-                      fillOpacity="0.72"
-                      stroke="#2b2118"
-                      strokeWidth="1.35"
-                    />
-
-                    {/* Nested topographic elevation contours */}
-                    <path
-                      d="M 106 118 C 100 92, 134 62, 186 58 C 236 54, 288 68, 308 98 C 324 122, 314 158, 282 174 C 246 192, 182 192, 144 174 C 114 160, 112 138, 106 118 Z"
-                      fill="#cbc6a8"
-                      fillOpacity="0.45"
-                      stroke="#2b2118"
-                      strokeOpacity="0.26"
-                      strokeWidth="0.85"
-                    />
-                    <path
-                      d="M 148 118 C 146 98, 172 84, 208 82 C 242 80, 272 94, 278 116 C 284 136, 266 154, 232 158 C 196 162, 152 146, 148 118 Z"
-                      fill="#e3d9be"
-                      fillOpacity="0.75"
-                      stroke="#2b2118"
-                      strokeOpacity="0.24"
-                      strokeWidth="0.8"
-                    />
-
-                    {/* Dotted surveyor trail paths from central plaza (210, 118) to each marker */}
-                    {MAP_MARKERS.map((m, idx) => {
-                      const isSel = idx === selectedIndex;
-                      const midX = (210 + m.x) / 2 + (idx % 2 === 0 ? -9 : 9);
-                      const midY = (118 + m.y) / 2 + (idx % 2 === 0 ? 6 : -6);
-                      return (
-                        <path
-                          key={m.roman}
-                          d={`M 210 118 Q ${midX} ${midY}, ${m.x} ${m.y}`}
-                          fill="none"
-                          stroke={isSel ? "#9c432c" : "#3a2d21"}
-                          strokeOpacity={isSel ? 0.95 : 0.38}
-                          strokeWidth={isSel ? 1.65 : 1}
-                          strokeDasharray={isSel ? "4 2.5" : "2 3.5"}
-                        />
-                      );
-                    })}
-
-                    {/* Central Plaza engraved star-dot */}
-                    <circle cx="210" cy="118" r="7.5" fill="#efe5cf" stroke="#2b2118" strokeWidth="1.1" />
-                    <circle cx="210" cy="118" r="2.2" fill="#9c432c" />
-                    <text
-                      x="210"
-                      y="136"
-                      textAnchor="middle"
-                      fill="#4f3e2f"
-                      fontSize="7.5"
-                      fontFamily="Georgia, serif"
-                      fontStyle="italic"
-                      letterSpacing="1.2"
-                    >
-                      Central Plaza
-                    </text>
-
-                    {/* Classic engraved 8-point compass rose in bottom-left */}
-                    <g transform="translate(42, 186)" stroke="#2b2118" strokeWidth="0.8" opacity="0.72">
-                      <circle cx="0" cy="0" r="14" fill="none" strokeOpacity="0.35" />
-                      <polygon points="0,-17 2.8,-2.8 0,0 -2.8,-2.8" fill="#9c432c" stroke="none" />
-                      <polygon points="0,17 2.8,2.8 0,0 -2.8,2.8" fill="#2b2118" fillOpacity="0.45" stroke="none" />
-                      <polygon points="17,0 2.8,2.8 0,0 2.8,-2.8" fill="#2b2118" fillOpacity="0.45" stroke="none" />
-                      <polygon points="-17,0 -2.8,2.8 0,0 -2.8,-2.8" fill="#2b2118" fillOpacity="0.45" stroke="none" />
-                      <line x1="-8" y1="-8" x2="8" y2="8" strokeOpacity="0.45" />
-                      <line x1="8" y1="-8" x2="-8" y2="8" strokeOpacity="0.45" />
-                      <text
-                        x="0"
-                        y="-21"
-                        textAnchor="middle"
-                        fill="#2b2118"
-                        stroke="none"
-                        fontSize="7.5"
-                        fontFamily="Georgia, serif"
-                        fontWeight="600"
-                      >
-                        N
-                      </text>
-                    </g>
-
-                    {/* Tiny engraved scale bar in bottom-right */}
-                    <g transform="translate(342, 208)" stroke="#2b2118" strokeWidth="0.8" opacity="0.65">
-                      <line x1="0" y1="0" x2="54" y2="0" />
-                      <line x1="0" y1="-3" x2="0" y2="3" />
-                      <line x1="27" y1="-2" x2="27" y2="2" />
-                      <line x1="54" y1="-3" x2="54" y2="3" />
-                      <text
-                        x="27"
-                        y="-6"
-                        textAnchor="middle"
-                        fill="#4f3e2f"
-                        stroke="none"
-                        fontSize="6.5"
-                        fontFamily="var(--font-mono), monospace"
-                        letterSpacing="0.8"
-                      >
-                        50 STEPS
-                      </text>
-                    </g>
-                  </svg>
-
-                  {/* Clean Roman-numeral engraved wax/ink map markers (no bulky UI pills) */}
-                  {LANDMARKS.map((landmark, idx) => {
-                    const marker = MAP_MARKERS[idx];
-                    if (!marker) return null;
-                    const isSel = idx === selectedIndex;
-                    return (
-                      <button
-                        key={landmark.id}
-                        type="button"
-                        onClick={() => setSelectedIndex(idx)}
-                        onMouseEnter={() => setSelectedIndex(idx)}
-                        aria-pressed={isSel}
-                        aria-label={`Stop ${marker.roman}: ${landmark.name}`}
-                        style={{
-                          left: `${(marker.x / 420) * 100}%`,
-                          top: `${(marker.y / 230) * 100}%`,
-                        }}
-                        className={`absolute grid size-6 -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full border font-display text-[11px] font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c432c] sm:size-7 sm:text-xs ${
-                          isSel
-                            ? "z-10 scale-110 border-[#9c432c] bg-[#9c432c] text-[#f5ebd6] shadow-sm"
-                            : "border-[#2b2118]/65 bg-[#efe5cf] text-[#2b2118] hover:border-[#9c432c] hover:text-[#9c432c]"
-                        }`}
-                      >
-                        {marker.roman}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Classic Printed Map Legend (compact index) */}
-                <ul
-                  aria-label="Island landmarks legend"
-                  className="grid grid-cols-2 gap-x-3 gap-y-0.5 border-b border-[#2b2118]/20 pb-2 sm:grid-cols-3"
-                >
-                  {LANDMARKS.map((landmark, idx) => {
-                    const marker = MAP_MARKERS[idx];
-                    const isSel = idx === selectedIndex;
-                    return (
-                      <li key={landmark.id}>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedIndex(idx)}
-                          onMouseEnter={() => setSelectedIndex(idx)}
-                          className={`flex w-full cursor-pointer items-baseline gap-1 text-left text-[10.5px] transition-colors ${
-                            isSel
-                              ? "font-semibold text-[#9c432c]"
-                              : "text-[#4f3e2f] hover:text-[#241b13]"
-                          }`}
-                        >
-                          <span className="w-3.5 shrink-0 font-display text-[10px] italic">
-                            {marker?.roman}.
-                          </span>
-                          <span className="truncate">{landmark.name}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-
-                {/* Quiet Printed Curator Footnote (fixed height so plate never shifts) */}
-                <div className="flex h-[58px] flex-col justify-center overflow-hidden pt-1.5">
-                  <p className="truncate font-display text-[13px] italic text-[#241b13]">
-                    {selectedMarker.roman}. {selected.title}
-                  </p>
-                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#584737]">
-                    {selected.blurb}
-                  </p>
-                </div>
-              </div>
+            {/* Fixed-height badge preview note so card never shifts */}
+            <div className="mt-3 flex h-[64px] flex-col justify-center overflow-hidden rounded-lg bg-[#232529] px-3.5 py-2.5">
+              <p className="truncate text-xs font-semibold text-white">
+                {selected.title}
+              </p>
+              <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-white/65">
+                {selected.blurb}
+              </p>
             </div>
           </div>
         </div>
 
-        {/* ---------------- Editorial Copy & Launch CTA ---------------- */}
-        <div className="flex flex-col items-start">
+        {/* ---------------- Roblox-Inspired Copy & Signature Green Play CTA ---------------- */}
+        <div className="mx-auto flex max-w-lg flex-col items-center text-center lg:mx-0 lg:max-w-none lg:items-start lg:text-left">
           <p className="eyebrow">
             Playground
           </p>
 
           <h2 id="playground-cta-title" className="mt-3 text-display-sm text-foreground">
-            Or walk around a small 3D island instead.
+            Diayu&apos;s Mini <span className="text-lantern-gradient italic">Roblox-Style</span> World.
           </h2>
 
-          <p className="mt-4 max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base">
-            A tiny interactive map with five stops: projects, tools, design wins, awards, and a
-            mailbox. Move around with WASD or touch.
+          <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Since I love playing Roblox, I turned my portfolio into a tiny blocky 3D island you can
+            actually walk and jump around. Spawn at the plaza and collect all five badges.
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center gap-4 sm:mt-8">
+          {/* Compact Roblox-style game info strip */}
+          <dl className="mt-5 grid w-full max-w-md grid-cols-3 gap-3 border-y border-border/70 py-3">
+            <div>
+              <dt className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Genre</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-foreground">Studio World</dd>
+            </div>
+            <div>
+              <dt className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Badges</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-foreground">5 Landmarks</dd>
+            </div>
+            <div>
+              <dt className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Controls</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-foreground">WASD / Jump</dd>
+            </div>
+          </dl>
+
+          {/* Signature Roblox Green Play Button */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
             <Link
               href="/playground"
-              className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-lantern px-7 text-sm font-semibold text-primary-foreground transition-[transform,background-color] duration-200 ease-out-soft hover:-translate-y-0.5 hover:bg-lantern-deep active:translate-y-0 sm:text-base"
+              className="group inline-flex h-12 min-w-[210px] items-center justify-center gap-2.5 rounded-xl bg-[#00b06f] px-7 text-base font-bold text-white shadow-[0_6px_0_#007d4f,0_12px_24px_-8px_rgba(0,176,111,0.5)] transition-all duration-150 hover:bg-[#00c27a] active:translate-y-1 active:shadow-[0_2px_0_#007d4f] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#00b06f]"
             >
-              <Gamepad2
-                aria-hidden
-                size={18}
-                className="transition-transform duration-200 group-hover:rotate-[-8deg]"
-              />
-              Enter 3D Playground
-              <ArrowRight
-                aria-hidden
-                size={17}
-                className="transition-transform duration-200 group-hover:translate-x-1"
-              />
+              <Play aria-hidden className="size-5 fill-current" />
+              Play Experience
             </Link>
           </div>
         </div>

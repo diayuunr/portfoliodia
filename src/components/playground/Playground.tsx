@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Check, HelpCircle, LogOut, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Award, Check, ChevronDown, ChevronUp, HelpCircle, LogOut, Play, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { PlaygroundCanvas, type PlayInput, type PlayerState } from "@/components/three";
 import { useMediaQuery, usePrefersReducedMotion } from "@/hooks/useMediaQuery";
@@ -14,13 +14,19 @@ const KEY_MAP: Record<string, string> = {
   KeyA: "left", ArrowLeft: "left",
   KeyD: "right", ArrowRight: "right",
   ShiftLeft: "run", ShiftRight: "run",
+  Space: "jump",
 };
 
+/**
+ * Full-screen Roblox-inspired 3D interactive island playground.
+ * Features a classic Roblox topbar, collapsible leaderboard, WASD + Space jump controls,
+ * mobile thumbstick + jump button, and interactive landmark badge cards.
+ */
 export default function Playground() {
   const reducedMotion = usePrefersReducedMotion();
   const touch = useMediaQuery("(pointer: coarse)");
 
-  const input = useRef<PlayInput>({ keys: new Set(), joy: { x: 0, y: 0 } });
+  const input = useRef<PlayInput>({ keys: new Set(), joy: { x: 0, y: 0 }, jump: false });
   const player = useRef<PlayerState>({ x: 0, z: 0, yaw: Math.PI });
 
   const [started, setStarted] = useState(false);
@@ -35,7 +41,7 @@ export default function Playground() {
     setHelpOpen(false);
   }, []);
 
-  // Keyboard: movement keys feed the input set; Enter starts.
+  // Keyboard: WASD / Arrows to walk, Shift to run, Space to jump, Escape to close dialogs.
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -54,7 +60,10 @@ export default function Playground() {
       const k = KEY_MAP[e.code];
       if (k) input.current.keys.delete(k);
     };
-    const clear = () => input.current.keys.clear();
+    const clear = () => {
+      input.current.keys.clear();
+      input.current.jump = false;
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", clear);
@@ -65,9 +74,12 @@ export default function Playground() {
     };
   }, [helpOpen, started, near]);
 
-  // Freeze movement while the help card is open.
+  // Freeze movement while the start/help modal is open.
   useEffect(() => {
-    if (helpOpen) input.current.keys.clear();
+    if (helpOpen) {
+      input.current.keys.clear();
+      input.current.jump = false;
+    }
   }, [helpOpen]);
 
   const onNear = useCallback((id: LandmarkId | null) => {
@@ -83,92 +95,113 @@ export default function Playground() {
   const showCelebration = started && allFound && !celebrated && !showCard;
 
   return (
-    <div className="fixed inset-0 select-none overflow-hidden bg-[#2b2440] text-foreground">
-      <h1 className="sr-only">Playground: explore the floating island</h1>
+    <div className="fixed inset-0 select-none overflow-hidden bg-[#6cb8ff] text-white">
+      <h1 className="sr-only">Playground: explore Diayu&apos;s Roblox-style 3D island</h1>
 
       <div className="absolute inset-0">
-      <PlaygroundCanvas
-        className="size-full"
-        input={input}
-        player={player}
-        started={started}
-        discovered={discovered}
-        onNear={onNear}
-        reducedMotion={reducedMotion}
-      />
+        <PlaygroundCanvas
+          className="size-full"
+          input={input}
+          player={player}
+          started={started}
+          discovered={discovered}
+          onNear={onNear}
+          reducedMotion={reducedMotion}
+        />
       </div>
 
-      {/* Exit — always visible */}
-      <Link
-        href="/"
-        className="absolute right-4 top-4 z-30 inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2.5 text-sm font-semibold text-ink shadow-lifted ring-2 ring-ink/10 transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lantern sm:right-6 sm:top-6"
-      >
-        <LogOut className="size-4" aria-hidden />
-        Exit to Portfolio
-      </Link>
+      {/* Classic Roblox-Style Top-Left Bar (Leave, Controls, Badges Counter) */}
+      <div className="absolute left-3 top-3 z-30 flex items-center gap-2 sm:left-4 sm:top-4">
+        <Link
+          href="/"
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-[#191b1d]/85 px-3.5 text-xs font-semibold text-white shadow-lifted backdrop-blur-md transition-colors hover:bg-[#2b2e33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00b06f] sm:px-4 sm:text-sm"
+        >
+          <LogOut className="size-4" aria-hidden />
+          <span>Leave</span>
+        </Link>
 
-      {/* HUD */}
+        {started && (
+          <>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              aria-label="Show controls"
+              className="grid size-10 cursor-pointer place-items-center rounded-full border border-white/15 bg-[#191b1d]/85 text-white shadow-lifted backdrop-blur-md transition-colors hover:bg-[#2b2e33] focus-visible:outline-2 focus-visible:outline-[#00b06f]"
+            >
+              <HelpCircle className="size-4" aria-hidden />
+            </button>
+
+            <div
+              aria-live="polite"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-[#191b1d]/85 px-3.5 font-mono text-xs font-semibold text-white shadow-lifted backdrop-blur-md"
+            >
+              <Award className="size-4 text-[#00d687]" aria-hidden />
+              <span>
+                {discovered.size}/{total}
+              </span>
+              <span className="hidden text-white/60 sm:inline">Badges</span>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Classic Roblox-Style Top-Right Leaderboard + Minimap */}
       {started && (
-        <Hud
-          discovered={discovered}
-          player={player}
-          onHelp={() => setHelpOpen(true)}
-          compact={touch}
-        />
+        <RobloxLeaderboard discovered={discovered} player={player} compact={touch} />
       )}
 
-      {/* Landmark card */}
+      {/* Roblox-Style Landmark Dialog Card */}
       <AnimatePresence>
         {showCard && card && (
           <motion.section
             key={card.id}
             aria-live="polite"
             aria-labelledby={`card-${card.id}`}
-            initial={{ opacity: 0, y: 24, scale: 0.97 }}
+            initial={{ opacity: 0, y: 20, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.98 }}
-            transition={{ duration: reducedMotion ? 0.1 : 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className={`absolute z-20 overflow-y-auto rounded-2xl border border-white/10 bg-[#1b1512]/92 p-5 text-cream shadow-lifted backdrop-blur-xl ${
+            exit={{ opacity: 0, y: 14, scale: 0.98 }}
+            transition={{ duration: reducedMotion ? 0.1 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className={`absolute z-20 overflow-y-auto rounded-xl border border-white/15 bg-[#191b1d]/92 p-5 text-white shadow-lifted backdrop-blur-xl ${
               touch
-                ? "inset-x-3 top-[10.75rem] max-h-[32svh]"
-                : "bottom-6 right-6 max-h-[70svh] w-[380px]"
+                ? "inset-x-3 top-16 max-h-[38svh]"
+                : "bottom-6 right-6 max-h-[68svh] w-[380px]"
             }`}
           >
             <div className="flex items-start justify-between gap-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em]" style={{ color: card.color }}>
-                {card.eyebrow}
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: card.color }}>
+                Badge Unlocked · {card.eyebrow}
               </p>
               <button
                 type="button"
                 onClick={() => setDismissed(card.id)}
                 aria-label="Close card"
-                className="-m-1 grid size-8 place-items-center rounded-full text-cream/70 hover:bg-white/10 hover:text-cream focus-visible:outline-2 focus-visible:outline-lantern"
+                className="-m-1 grid size-8 cursor-pointer place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-[#00b06f]"
               >
                 <X className="size-4" aria-hidden />
               </button>
             </div>
-            <h2 id={`card-${card.id}`} className="mt-1 font-display text-2xl leading-tight">
+            <h2 id={`card-${card.id}`} className="mt-1 font-display text-2xl leading-tight text-white">
               {card.title}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-cream/75">{card.blurb}</p>
-            <ul className="mt-4 space-y-2.5">
+            <p className="mt-2 text-sm leading-relaxed text-white/75">{card.blurb}</p>
+            <ul className="mt-4 space-y-2">
               {card.items.map((item) => (
-                <li key={item.label} className="flex gap-3 text-sm">
-                  <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full" style={{ background: card.color }} />
+                <li key={item.label} className="flex gap-2.5 text-sm">
+                  <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-[2px]" style={{ background: card.color }} />
                   <span className="min-w-0">
                     {item.href ? (
                       <a
                         href={item.href}
                         target={item.href.startsWith("http") ? "_blank" : undefined}
                         rel="noopener noreferrer"
-                        className="break-words font-medium text-cream underline decoration-white/30 underline-offset-2 hover:decoration-current"
+                        className="break-words font-medium text-white underline decoration-white/35 underline-offset-2 hover:decoration-current"
                       >
                         {item.label}
                       </a>
                     ) : (
-                      <span className="font-medium text-cream">{item.label}</span>
+                      <span className="font-medium text-white">{item.label}</span>
                     )}
-                    {item.detail && <span className="block text-xs text-cream/60">{item.detail}</span>}
+                    {item.detail && <span className="block text-xs text-white/60">{item.detail}</span>}
                   </span>
                 </li>
               ))}
@@ -176,8 +209,7 @@ export default function Playground() {
             {card.link && (
               <a
                 href={card.link.href}
-                className="mt-5 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-ink transition-transform hover:-translate-y-0.5"
-                style={{ background: card.color }}
+                className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#00b06f] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#00c27a]"
               >
                 {card.link.label} <ArrowUpRight className="size-4" aria-hidden />
               </a>
@@ -186,7 +218,7 @@ export default function Playground() {
         )}
       </AnimatePresence>
 
-      {/* All found */}
+      {/* All Badges Collected Banner */}
       <AnimatePresence>
         {showCelebration && (
           <motion.div
@@ -194,37 +226,45 @@ export default function Playground() {
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
-            className="absolute inset-x-3 top-[4.5rem] z-20 mx-auto max-w-md rounded-2xl border border-lantern/40 bg-[#1b1512]/92 p-5 text-center text-cream shadow-lantern backdrop-blur-xl sm:top-6"
+            className="absolute inset-x-3 top-16 z-20 mx-auto max-w-md rounded-xl border border-[#00b06f]/50 bg-[#191b1d]/94 p-5 text-center text-white shadow-lifted backdrop-blur-xl sm:top-5"
           >
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-lantern">
-              {total}/{total} discovered
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d687]">
+              All {total}/{total} Badges Collected!
             </p>
-            <h2 className="mt-1 font-display text-2xl">You explored the whole island!</h2>
-            <p className="mt-2 text-sm text-cream/75">Thanks for playing. Want to see the work up close?</p>
+            <h2 className="mt-1 font-display text-2xl">GG! You explored the whole island!</h2>
+            <p className="mt-2 text-sm text-white/75">Thanks for playing. Want to check out the projects museum next?</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <Link href="/projects" className="rounded-full bg-lantern px-4 py-2 text-sm font-semibold text-ink">
-                Walk the gallery
+              <Link
+                href="/projects"
+                className="rounded-lg bg-[#00b06f] px-4 py-2 text-sm font-bold text-white hover:bg-[#00c27a]"
+              >
+                Open Gallery
               </Link>
               <button
                 type="button"
                 onClick={() => setCelebrated(true)}
-                className="rounded-full border border-white/20 px-4 py-2 text-sm text-cream hover:bg-white/10"
+                className="cursor-pointer rounded-lg border border-white/20 px-4 py-2 text-sm text-white hover:bg-white/10"
               >
-                Keep wandering
+                Keep playing
               </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Touch joystick */}
-      {started && touch && !helpOpen && <Joystick input={input} />}
+      {/* Mobile Touch Controls: Bottom-Left Thumbstick + Bottom-Right Roblox Jump Button */}
+      {started && touch && !helpOpen && (
+        <>
+          <Joystick input={input} />
+          <MobileJumpButton input={input} />
+        </>
+      )}
 
-      {/* Instructions */}
+      {/* Roblox Experience Start / Controls Modal */}
       <AnimatePresence>
         {helpOpen && (
           <motion.div
-            className="absolute inset-0 z-40 grid place-items-center bg-[#140f0c]/55 p-4 backdrop-blur-[2px]"
+            className="absolute inset-0 z-40 grid place-items-center bg-black/50 p-4 backdrop-blur-[2px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -236,26 +276,36 @@ export default function Playground() {
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 12, opacity: 0 }}
-              transition={{ duration: reducedMotion ? 0.1 : 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full max-w-md rounded-3xl border border-white/10 bg-[#1b1512]/95 p-6 text-cream shadow-lifted sm:p-8"
+              transition={{ duration: reducedMotion ? 0.1 : 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full max-w-md rounded-2xl border border-white/15 bg-[#191b1d]/95 p-6 text-white shadow-lifted sm:p-7"
             >
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-lantern">Playground</p>
-              <h2 id="play-help-title" className="mt-2 font-display text-3xl leading-tight">
-                Welcome to my floating island
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#00d687]">
+                Diayu&apos;s Studio Experience
+              </p>
+              <h2 id="play-help-title" className="mt-1.5 font-display text-3xl leading-tight">
+                Welcome to the Island!
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-cream/75">
-                Walk up to the <strong className="text-cream">{total} glowing landmarks</strong> to uncover my projects,
-                tech stack, a design fun fact, awards and how to reach me.
+              <p className="mt-2.5 text-sm leading-relaxed text-white/75">
+                Walk and jump around the studded baseplate to collect all{" "}
+                <strong className="text-white">{total} landmark badges</strong>.
               </p>
 
-              <div className="mt-6 grid gap-3 rounded-2xl bg-white/5 p-4 text-sm">
+              <div className="mt-5 grid gap-2.5 rounded-xl bg-white/6 p-4 text-sm">
                 {touch ? (
-                  <p className="flex items-center gap-3">
-                    <span aria-hidden className="grid size-10 place-items-center rounded-full border-2 border-cream/40">
-                      <span className="size-4 rounded-full bg-cream/80" />
-                    </span>
-                    Drag the joystick in the bottom-left corner to walk. Push it all the way to run.
-                  </p>
+                  <>
+                    <p className="flex items-center gap-3">
+                      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full border-2 border-white/40">
+                        <span className="size-3 rounded-full bg-white/85" />
+                      </span>
+                      Drag the left thumbstick to walk &amp; run
+                    </p>
+                    <p className="flex items-center gap-3">
+                      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full border border-white/30 bg-white/10">
+                        <ArrowUp className="size-4" />
+                      </span>
+                      Tap the right Jump button to hop around
+                    </p>
+                  </>
                 ) : (
                   <>
                     <p className="flex items-center gap-3">
@@ -269,26 +319,21 @@ export default function Playground() {
                       or arrow keys to move
                     </p>
                     <p className="flex items-center gap-3">
-                      <kbd className="rounded-md border border-white/25 bg-white/10 px-2 py-1 font-mono text-xs">Shift</kbd>
-                      hold to run
+                      <kbd className="rounded-md border border-white/25 bg-white/10 px-2.5 py-1 font-mono text-xs">Space</kbd>
+                      jump · <kbd className="rounded-md border border-white/25 bg-white/10 px-2 py-1 font-mono text-xs">Shift</kbd> run
                     </p>
                   </>
                 )}
-                <p className="flex items-center gap-3">
-                  <span aria-hidden className="grid size-7 place-items-center rounded-full bg-lantern/20 text-lantern">
-                    <Check className="size-4" />
-                  </span>
-                  Your progress shows in the top-left corner.
-                </p>
               </div>
 
               <button
                 type="button"
                 autoFocus
                 onClick={start}
-                className="mt-6 w-full rounded-full bg-lantern px-6 py-3 font-semibold text-ink shadow-lantern transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream"
+                className="mt-6 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#00b06f] px-6 text-base font-bold text-white shadow-[0_5px_0_#007d4f] transition-all hover:bg-[#00c27a] active:translate-y-0.5 active:shadow-[0_2px_0_#007d4f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                {started ? "Back to exploring" : "Start exploring"}
+                <Play className="size-5 fill-current" aria-hidden />
+                {started ? "Resume Game" : "Play"}
               </button>
             </motion.div>
           </motion.div>
@@ -299,22 +344,21 @@ export default function Playground() {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Classic Roblox Top-Right Collapsible Leaderboard + Minimap                */
+/* -------------------------------------------------------------------------- */
 
-function Hud({
+function RobloxLeaderboard({
   discovered,
   player,
-  onHelp,
   compact,
 }: {
   discovered: ReadonlySet<LandmarkId>;
   player: RefObject<PlayerState>;
-  onHelp: () => void;
   compact: boolean;
 }) {
   const dot = useRef<SVGGElement>(null);
   const [listOpen, setListOpen] = useState(!compact);
 
-  // Minimap player marker follows the shared player state.
   useEffect(() => {
     let raf = 0;
     const tick = () => {
@@ -328,92 +372,77 @@ function Hud({
     return () => cancelAnimationFrame(raf);
   }, [player]);
 
-  const total = LANDMARKS.length;
-
   return (
-    <div className="absolute left-3 top-3 z-30 flex flex-col items-start gap-2 sm:left-6 sm:top-6 sm:flex-row">
-      <div className="rounded-2xl border border-white/10 bg-[#1b1512]/85 p-3 text-cream shadow-soft backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <svg viewBox="-13.5 -13.5 27 27" className="size-16 shrink-0 sm:size-20" role="img" aria-label="Island minimap">
-            <circle r="13" fill="#93b86a" stroke="#efe3cf" strokeWidth="0.6" />
-            <circle r="7.4" fill="none" stroke="#e9d2a4" strokeWidth="1.4" />
-            {LANDMARKS.map((l) => (
-              <circle
-                key={l.id}
-                cx={l.position[0]}
-                cy={l.position[1]}
-                r={discovered.has(l.id) ? 1.5 : 1.2}
-                fill={discovered.has(l.id) ? l.color : "#1b1512"}
-                stroke={l.color}
-                strokeWidth="0.6"
-              />
-            ))}
-            <g ref={dot}>
-              <path d="M0 -1.8 L1.3 1.3 L0 0.6 L-1.3 1.3 Z" fill="#fffaf2" stroke="#1b1512" strokeWidth="0.3" />
-            </g>
-          </svg>
+    <aside
+      aria-label="Island landmarks leaderboard"
+      className="absolute right-3 top-3 z-30 w-[196px] overflow-hidden rounded-xl border border-white/12 bg-[#191b1d]/82 text-white shadow-lifted backdrop-blur-md sm:right-4 sm:top-4 sm:w-[220px]"
+    >
+      <button
+        type="button"
+        onClick={() => setListOpen((v) => !v)}
+        aria-expanded={listOpen}
+        className="flex w-full cursor-pointer items-center justify-between border-b border-white/10 px-3 py-2 text-left text-xs font-semibold text-white/90 hover:bg-white/5"
+      >
+        <span>Island Landmarks</span>
+        {listOpen ? <ChevronUp className="size-3.5 text-white/60" /> : <ChevronDown className="size-3.5 text-white/60" />}
+      </button>
 
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-cream/60">Discovered</p>
-            <p className="font-display text-2xl leading-none" aria-live="polite">
-              {discovered.size}
-              <span className="text-cream/50">/{total}</span>
-              <span className="sr-only"> landmarks</span>
-            </p>
-            <div className="mt-2 flex gap-1" aria-hidden>
+      {listOpen && (
+        <div className="p-2.5">
+          {/* Compact top-down studded island minimap */}
+          <div className="mb-2 flex justify-center">
+            <svg viewBox="-13.5 -13.5 27 27" className="size-16 shrink-0" role="img" aria-label="Island minimap">
+              <circle r="13" fill="#4eb34a" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="0.6" />
+              <circle r="7.4" fill="none" stroke="#e5e8ec" strokeWidth="1.3" />
+              <rect x="-1.6" y="-1.6" width="3.2" height="3.2" fill="#9aa1a8" />
               {LANDMARKS.map((l) => (
-                <span
+                <circle
                   key={l.id}
-                  className="h-1.5 w-4 rounded-full transition-colors"
-                  style={{ background: discovered.has(l.id) ? l.color : "rgba(255,255,255,0.15)" }}
+                  cx={l.position[0]}
+                  cy={l.position[1]}
+                  r={discovered.has(l.id) ? 1.55 : 1.2}
+                  fill={discovered.has(l.id) ? l.color : "#191b1d"}
+                  stroke={l.color}
+                  strokeWidth="0.6"
                 />
               ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => setListOpen((v) => !v)}
-              aria-expanded={listOpen}
-              className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-cream/60 underline-offset-2 hover:text-cream hover:underline"
-            >
-              {listOpen ? "Hide list" : "Show list"}
-            </button>
+              <g ref={dot}>
+                <path d="M0 -1.9 L1.4 1.3 L0 0.6 L-1.4 1.3 Z" fill="#ffffff" stroke="#191b1d" strokeWidth="0.35" />
+              </g>
+            </svg>
           </div>
-        </div>
 
-        {listOpen && (
-          <ul className="mt-3 space-y-1.5 border-t border-white/10 pt-3 text-sm">
+          <ul className="space-y-1 text-xs">
             {LANDMARKS.map((l) => {
               const found = discovered.has(l.id);
               return (
-                <li key={l.id} className={`flex items-center gap-2 ${found ? "text-cream" : "text-cream/50"}`}>
-                  <span
-                    className="grid size-4 place-items-center rounded-full border"
-                    style={{ borderColor: l.color, background: found ? l.color : "transparent" }}
-                    aria-hidden
-                  >
-                    {found && <Check className="size-3 text-ink" strokeWidth={3} />}
+                <li
+                  key={l.id}
+                  className={`flex items-center justify-between rounded-md px-2 py-1 ${
+                    found ? "bg-white/8 text-white" : "text-white/55"
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <span
+                      className="size-2 shrink-0 rounded-[2px]"
+                      style={{ background: l.color, opacity: found ? 1 : 0.45 }}
+                      aria-hidden
+                    />
+                    <span className="truncate">{found ? l.name : "???"}</span>
                   </span>
-                  {found ? l.name : "???"}
-                  <span className="sr-only">{found ? "found" : "not found yet"}</span>
+                  {found && <Check className="size-3.5 shrink-0 text-[#00d687]" strokeWidth={3} aria-hidden />}
                 </li>
               );
             })}
           </ul>
-        )}
-      </div>
-
-      <button
-        type="button"
-        onClick={onHelp}
-        aria-label="Show controls"
-        className="grid size-10 place-items-center rounded-full border border-white/10 bg-[#1b1512]/85 text-cream shadow-soft backdrop-blur-md hover:text-lantern focus-visible:outline-2 focus-visible:outline-lantern"
-      >
-        <HelpCircle className="size-5" aria-hidden />
-      </button>
-    </div>
+        </div>
+      )}
+    </aside>
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Mobile Roblox Controls (Bottom-Left Thumbstick + Bottom-Right Jump)       */
 /* -------------------------------------------------------------------------- */
 
 const JOY_R = 46;
@@ -454,17 +483,51 @@ function Joystick({ input }: { input: RefObject<PlayInput> }) {
   return (
     <div
       role="application"
-      aria-label="Movement joystick"
+      aria-label="Movement thumbstick"
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={up}
-      className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-6 z-30 grid size-32 touch-none place-items-center rounded-full border-2 border-cream/30 bg-[#1b1512]/45 backdrop-blur-sm"
+      className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-5 z-30 grid size-32 touch-none place-items-center rounded-full border-2 border-white/30 bg-[#191b1d]/45 backdrop-blur-sm"
     >
       <div
         ref={knob}
-        className="size-14 rounded-full bg-cream/90 shadow-lifted ring-4 ring-lantern/40 transition-transform duration-75"
+        className="size-14 rounded-full border border-white/40 bg-white/85 shadow-lifted transition-transform duration-75"
       />
     </div>
+  );
+}
+
+function MobileJumpButton({ input }: { input: RefObject<PlayInput> }) {
+  const [pressed, setPressed] = useState(false);
+
+  const setJump = (val: boolean) => {
+    setPressed(val);
+    if (input.current) input.current.jump = val;
+  };
+
+  useEffect(() => () => {
+    if (input.current) input.current.jump = false;
+  }, [input]);
+
+  return (
+    <button
+      type="button"
+      aria-label="Jump"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        setJump(true);
+      }}
+      onPointerUp={() => setJump(false)}
+      onPointerLeave={() => setJump(false)}
+      onPointerCancel={() => setJump(false)}
+      className={`absolute bottom-[max(6.25rem,calc(env(safe-area-inset-bottom)+5rem))] right-5 z-30 grid size-16 touch-none place-items-center rounded-full border-2 backdrop-blur-sm transition-transform ${
+        pressed
+          ? "scale-95 border-[#00d687] bg-[#00b06f]/85 text-white"
+          : "border-white/35 bg-[#191b1d]/55 text-white/90"
+      }`}
+    >
+      <ArrowUp className="size-7 stroke-[2.5]" aria-hidden />
+    </button>
   );
 }
