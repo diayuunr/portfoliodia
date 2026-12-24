@@ -4,17 +4,21 @@ import { useRef, type PointerEvent as ReactPointerEvent, type WheelEvent as Reac
 import SceneCanvas from "./SceneCanvas";
 import PlaygroundWorld, { type PlaygroundWorldProps } from "./PlaygroundWorld";
 
-export type PlaygroundStageProps = PlaygroundWorldProps & { className?: string };
+export type PlaygroundStageProps = PlaygroundWorldProps & {
+  className?: string;
+  /** When true (e.g. homepage preview diorama), disables pointer capture & touch lock so page scroll stays natural. */
+  preview?: boolean;
+};
 
 /**
  * Full-screen 3D canvas for `/playground` with Roblox-style pointer-drag camera orbit
  * (works with mouse drag and mobile touch swipe) plus mouse-wheel zoom in 3rd-person POV.
  */
-export default function PlaygroundStage({ className, ...world }: PlaygroundStageProps) {
+export default function PlaygroundStage({ className, preview = false, ...world }: PlaygroundStageProps) {
   const dragRef = useRef<{ pointerId: number; lastX: number; lastY: number } | null>(null);
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!world.started) return;
+    if (preview || !world.started) return;
     if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 2) return;
     dragRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY };
     try {
@@ -25,6 +29,7 @@ export default function PlaygroundStage({ className, ...world }: PlaygroundStage
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (preview) return;
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     const dx = e.clientX - drag.lastX;
@@ -46,7 +51,7 @@ export default function PlaygroundStage({ className, ...world }: PlaygroundStage
   };
 
   const handleWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
-    if (!world.started) return;
+    if (preview || !world.started) return;
     world.input.current.camDist += e.deltaY * 0.006;
   };
 
@@ -57,9 +62,9 @@ export default function PlaygroundStage({ className, ...world }: PlaygroundStage
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
       onWheel={handleWheel}
-      onContextMenu={(e) => e.preventDefault()}
-      style={{ touchAction: "none" }}
-      className={`cursor-grab active:cursor-grabbing ${className ?? ""}`}
+      onContextMenu={preview ? undefined : (e) => e.preventDefault()}
+      style={{ touchAction: preview ? "auto" : "none" }}
+      className={`${preview ? "pointer-events-none" : "cursor-grab active:cursor-grabbing"} ${className ?? ""}`}
     >
       <SceneCanvas className="size-full" camera={{ position: [0, 14, 23], fov: 45, near: 0.1, far: 300 }}>
         <PlaygroundWorld {...world} />

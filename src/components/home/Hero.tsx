@@ -32,7 +32,7 @@ export default function Hero() {
 
         {/* ---------------- Copy & CTAs (Right on tablet/desktop, Bottom on phone) ---------------- */}
         <div className="mx-auto flex max-w-xl flex-col items-center text-center md:mx-0 md:max-w-none md:items-start md:text-left">
-          <p className="eyebrow mb-2.5 flex items-center gap-2 animate-fade-up md:mb-5" style={stagger(0)}>
+          <p className="eyebrow mb-2.5 flex items-center justify-center gap-2 animate-fade-up md:mb-5 md:justify-start" style={stagger(0)}>
             <MapPin aria-hidden size={13} />
             {profile.location}
           </p>

@@ -146,7 +146,7 @@ export default function ContactFooter() {
     >
       <div aria-hidden className="lantern-halo absolute left-1/2 top-0 -z-10 h-[30rem] w-[min(48rem,100%)] -translate-x-1/2 opacity-50" />
 
-      <section className="container-editorial flex min-h-dvh flex-col justify-center py-12 text-center md:min-h-0 md:pb-24 md:pt-6">
+      <section className="container-editorial flex min-h-dvh flex-col items-center justify-center py-12 text-center md:min-h-0 md:pb-24 md:pt-6">
         <Lantern />
 
         <p className="eyebrow mt-5 sm:mt-8">Contact</p>
@@ -155,23 +155,24 @@ export default function ContactFooter() {
         </h2>
         <p className="mx-auto mt-3.5 max-w-xl text-xs leading-relaxed text-muted-foreground sm:mt-5 sm:text-base">{contact.intro}</p>
 
-        {/* Email + copy */}
-        <div className="mx-auto mt-7 flex w-full max-w-xl flex-col items-stretch gap-2 rounded-xl border border-foreground/12 bg-surface-sunken p-2 sm:mt-10 sm:flex-row sm:items-center">
-          <span className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left">
+        {/* Email + copy (compact single row with icon-only copy button on mobile) */}
+        <div className="mx-auto mt-7 flex w-full max-w-xl flex-row items-center gap-2 rounded-xl border border-foreground/12 bg-surface-sunken p-1.5 sm:mt-10 sm:p-2">
+          <span className="flex min-w-0 flex-1 items-center gap-2.5 px-2.5 py-2 text-left sm:gap-3 sm:px-3">
             <Mail className="size-4 shrink-0 text-lantern" aria-hidden />
-            <span ref={emailRef} className="truncate font-mono text-sm text-foreground sm:text-base">
+            <span ref={emailRef} className="truncate font-mono text-xs text-foreground sm:text-base">
               {contact.email}
             </span>
           </span>
           <button
             type="button"
             onClick={onCopy}
-            className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+            aria-label={copy === "copied" ? "Email copied" : "Copy email address"}
+            className={`inline-flex size-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:h-auto sm:w-auto sm:rounded-xl sm:px-5 sm:py-3 ${
               copy === "copied" ? "bg-moss text-cream" : "bg-primary text-primary-foreground hover:bg-lantern-deep"
             }`}
           >
             {copy === "copied" ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-            {copy === "copied" ? "Copied!" : "Copy Email"}
+            <span className="hidden sm:inline">{copy === "copied" ? "Copied!" : "Copy Email"}</span>
           </button>
         </div>
         <p className="mt-3 min-h-5 text-sm text-muted-foreground" role="status" aria-live="polite">
@@ -208,7 +209,7 @@ export default function ContactFooter() {
           ))}
         </ul>
 
-        <p className="mt-6 inline-flex items-center gap-1.5 text-xs text-muted-foreground sm:mt-8 sm:text-sm">
+        <p className="mx-auto mt-6 inline-flex items-center justify-center gap-1.5 text-xs text-muted-foreground sm:mt-8 sm:text-sm">
           <MapPin className="size-3.5 text-lantern sm:size-4" aria-hidden /> {contact.location}
         </p>
         <blockquote className="mx-auto mt-4 max-w-md font-display text-base italic text-foreground/70 sm:mt-6 sm:text-lg">
