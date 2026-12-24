@@ -17,9 +17,9 @@ interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Home", href: "/", icon: Home },
   { label: "About", href: "/#about", icon: User },
-  { label: "Projects", href: "/projects", icon: FolderKanban },
+  { label: "Projects", href: "/#gallery", icon: FolderKanban },
   { label: "Moments", href: "/#moments", icon: Camera },
-  { label: "Playground", href: "/playground", icon: Gamepad2 },
+  { label: "Playground", href: "/#playground", icon: Gamepad2 },
   { label: "Contact", href: "/#contact", icon: Mail },
 ];
 
@@ -30,16 +30,16 @@ const ITEM_STEP = 44;
 /** Home-page sections mapped in document order to their corresponding nav item href. */
 const HOME_SECTIONS: ReadonlyArray<{ id: string; href: string }> = [
   { id: "about", href: "/#about" },
-  { id: "gallery", href: "/projects" },
+  { id: "gallery", href: "/#gallery" },
   { id: "moments", href: "/#moments" },
-  { id: "playground", href: "/playground" },
+  { id: "playground", href: "/#playground" },
   { id: "contact", href: "/#contact" },
 ];
 
 /**
  * Determines whether a navigation item should be highlighted as active.
- * On the home route (`/`), uses the scroll-spied `activeHomeHref`; on other
- * routes, matches by pathname.
+ * On the home route (`/`), uses the scroll-spied `activeHomeHref`; on sub-pages
+ * like `/projects`, highlights the corresponding section item (`/#gallery`).
  *
  * @param pathname - Current Next.js pathname
  * @param href - Target href of the navigation item
@@ -48,9 +48,13 @@ const HOME_SECTIONS: ReadonlyArray<{ id: string; href: string }> = [
  */
 function isActive(pathname: string, href: string, activeHomeHref: string): boolean {
   if (pathname === "/") return href === activeHomeHref;
-  if (href.includes("#")) return false;
-  if (href === "/") return false;
-  return pathname === href || pathname.startsWith(`${href}/`);
+  if ((pathname === "/projects" || pathname.startsWith("/projects/")) && href === "/#gallery") {
+    return true;
+  }
+  if ((pathname === "/playground" || pathname.startsWith("/playground/")) && href === "/#playground") {
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -485,7 +489,7 @@ export default function Navbar() {
               <ul className="container-editorial flex flex-col py-4">
                 {NAV_ITEMS.map((item, i) => {
                   const active = isActive(pathname, item.href, activeHomeHref);
-                  const isPlayground = item.href === "/playground";
+                  const isPlayground = item.href === "/#playground";
                   const Icon = item.icon;
                   return (
                     <motion.li
