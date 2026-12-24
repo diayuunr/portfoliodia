@@ -40,6 +40,8 @@ export interface PlaygroundWorldProps {
   discovered: ReadonlySet<LandmarkId>;
   /** Camera point-of-view mode: classic Roblox 3rd-person orbit or 1st-person eyes view. */
   pov?: "third" | "first";
+  /** When true (homepage preview), renders transparent studio backdrop with no blue sky dome. */
+  preview?: boolean;
   onNear: (id: LandmarkId | null) => void;
   reducedMotion?: boolean;
 }
@@ -90,6 +92,7 @@ export default function PlaygroundWorld({
   started,
   discovered,
   pov = "third",
+  preview = false,
   onNear,
   reducedMotion = false,
 }: PlaygroundWorldProps) {
@@ -103,6 +106,9 @@ export default function PlaygroundWorld({
   const animState = useRef({ speed: 0, phase: 0, airborne: false });
   const nearRef = useRef<LandmarkId | null>(null);
   const lookAt = useRef(new THREE.Vector3(0, 0, 0));
+  // Reusable scratch vectors so useFrame performs zero per-frame heap allocations (no GC stutters).
+  const desiredPosRef = useRef(new THREE.Vector3());
+  const desiredTargetRef = useRef(new THREE.Vector3());
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
 
@@ -228,16 +234,28 @@ export default function PlaygroundWorld({
 
     // 6. Camera: slow orbit before start → rotatable 3rd-person OR 1st-person POV once playing.
     const portrait = size.width < size.height;
-    if (!started && !reducedMotion) {
+    const desiredPos = desiredPosRef.current;
+    const desiredTarget = desiredTargetRef.current;
+
+    if (preview) {
+      const t = reducedMotion ? 0.55 : state.clock.elapsedTime * 0.14;
+      const r = 34;
+      desiredPos.set(Math.sin(t) * r, 22, Math.cos(t) * r);
+      desiredTarget.set(0, -0.6, 0);
+      camera.position.lerp(desiredPos, damp(3, dt));
+      lookAt.current.lerp(desiredTarget, damp(4, dt));
+    } else if (!started && !reducedMotion) {
       const t = state.clock.elapsedTime * 0.08;
       const r = portrait ? 30 : 23;
-      camera.position.lerp(new THREE.Vector3(Math.sin(t) * r, portrait ? 19 : 14, Math.cos(t) * r), damp(2, dt));
-      lookAt.current.lerp(new THREE.Vector3(0, 0, 0), damp(3, dt));
+      desiredPos.set(Math.sin(t) * r, portrait ? 19 : 14, Math.cos(t) * r);
+      desiredTarget.set(0, 0, 0);
+      camera.position.lerp(desiredPos, damp(2, dt));
+      lookAt.current.lerp(desiredTarget, damp(3, dt));
     } else if (pov === "first") {
       const eyeY = GROUND_Y + 1.62 + jumpY.current;
-      const desiredPos = new THREE.Vector3(p.x, eyeY, p.z);
+      desiredPos.set(p.x, eyeY, p.z);
       const lookPitch = THREE.MathUtils.clamp(camPitch.current - 0.35, -0.5, 0.5);
-      const desiredTarget = new THREE.Vector3(
+      desiredTarget.set(
         p.x - Math.sin(camYaw.current) * 6 * Math.cos(lookPitch),
         eyeY - Math.sin(lookPitch) * 6,
         p.z - Math.cos(camYaw.current) * 6 * Math.cos(lookPitch),
@@ -249,12 +267,12 @@ export default function PlaygroundWorld({
       const horiz = dist * Math.cos(camPitch.current);
       const vert = dist * Math.sin(camPitch.current);
       const targetY = GROUND_Y + 1.15 + jumpY.current;
-      const desiredPos = new THREE.Vector3(
+      desiredPos.set(
         p.x + Math.sin(camYaw.current) * horiz,
         Math.max(1.2, targetY + vert),
         p.z + Math.cos(camYaw.current) * horiz,
       );
-      const desiredTarget = new THREE.Vector3(p.x, targetY, p.z);
+      desiredTarget.set(p.x, targetY, p.z);
       camera.position.lerp(desiredPos, damp(started ? 10 : 20, dt));
       lookAt.current.lerp(desiredTarget, damp(12, dt));
     }
@@ -263,15 +281,15 @@ export default function PlaygroundWorld({
 
   return (
     <>
-      <Sky />
-      <fog attach="fog" args={["#bfe0ff", 38, 92]} />
-      <hemisphereLight args={["#ffffff", "#5a7a48", 1.15]} />
+      {!preview && <Sky />}
+      {!preview && <fog attach="fog" args={["#bfe0ff", 38, 92]} />}
+      <hemisphereLight args={[preview ? "#fff3de" : "#ffffff", preview ? "#3a2e25" : "#5a7a48", 1.15]} />
       <directionalLight
         position={[10, 18, 8]}
         intensity={1.75}
         color="#fff9eb"
-        castShadow
-        shadow-mapSize={[1024, 1024]}
+        castShadow={!preview}
+        shadow-mapSize={preview ? [512, 512] : [1024, 1024]}
         shadow-camera-left={-15}
         shadow-camera-right={15}
         shadow-camera-top={15}
@@ -284,7 +302,7 @@ export default function PlaygroundWorld({
         <Tree key={i} position={[x, 0.3, z]} scale={s} tint={i % 3} />
       ))}
       {ROCKS.map(([x, z, s], i) => (
-        <mesh key={i} position={[x, 0.3 + s * 0.36, z]} scale={[s * 1.15, s * 0.75, s]} rotation={[0, i * 0.9, 0]} castShadow receiveShadow>
+        <mesh key={i} position={[x, 0.3 + s * 0.36, z]} scale={[s * 1.15, s * 0.75, s]} rotation={[0, i * 0.9, 0]} castShadow={!preview} receiveShadow={!preview}>
           <boxGeometry args={[1, 1, 1]} />
           <meshStandardMaterial color="#9ea4ab" roughness={0.82} />
         </mesh>
@@ -292,9 +310,9 @@ export default function PlaygroundWorld({
       {LANTERNS.map(([x, z], i) => (
         <Lantern key={i} position={[x, 0.3, z]} />
       ))}
-      <Clouds reducedMotion={reducedMotion} />
+      {!preview && <Clouds reducedMotion={reducedMotion} />}
       {!reducedMotion && (
-        <Sparkles count={40} scale={[24, 6, 24]} position={[0, 3, 0]} size={2.6} speed={0.28} color="#fff7cc" opacity={0.75} />
+        <Sparkles count={preview ? 18 : 40} scale={[24, 6, 24]} position={[0, 3, 0]} size={2.6} speed={0.28} color="#fff7cc" opacity={0.75} />
       )}
 
       {LANDMARKS.map((l) => (
