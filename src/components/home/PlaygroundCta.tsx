@@ -33,9 +33,9 @@ export default function PlaygroundCta() {
     <section
       id="playground"
       aria-labelledby="playground-cta-title"
-      className="relative isolate overflow-hidden py-10 sm:py-14 lg:py-16"
+      className="relative isolate overflow-hidden py-6 sm:py-12 lg:py-16"
     >
-      <div className="container-editorial grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12">
+      <div className="container-editorial grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12">
         {/* ---------------- Vintage Letterpress Cartographic Map Plate ---------------- */}
         <div className="relative mx-auto w-full max-w-[410px]">
           {/* Subtle aged secondary paper sheet peeking beneath for physical depth */}

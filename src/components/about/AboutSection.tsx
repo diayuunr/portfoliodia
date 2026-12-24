@@ -97,7 +97,7 @@ export default function AboutSection() {
       ref={sectionRef}
       id="about"
       aria-labelledby="about-title"
-      className="relative isolate h-[100svh] min-h-[600px] scroll-mt-0 overflow-hidden"
+      className="relative isolate h-[84svh] min-h-[540px] scroll-mt-0 overflow-hidden lg:h-[100svh] lg:min-h-[600px]"
     >
       {/* ---------- The desk, as the whole background ---------- */}
       <div className="absolute inset-0">
@@ -119,7 +119,7 @@ export default function AboutSection() {
         inert={active !== null}
         className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${active ? "opacity-0" : "opacity-100"}`}
       >
-        <div className="container-editorial flex h-full flex-col justify-between pb-20 pt-[calc(4.5rem+1rem)] sm:pb-8 md:pt-12 lg:justify-start lg:pb-6 lg:pt-24">
+        <div className="container-editorial flex h-full flex-col justify-between pb-6 pt-10 sm:pb-8 md:pt-12 lg:justify-start lg:pb-6 lg:pt-24">
           <div ref={titleRef} className="lg:w-[min(36vw,440px)]">
             <p className="eyebrow mb-2 lg:mb-3">About Diayu</p>
             <h2 id="about-title" className="text-[1.7rem] leading-[1.1] text-foreground sm:text-[2.1rem] lg:text-display-sm">

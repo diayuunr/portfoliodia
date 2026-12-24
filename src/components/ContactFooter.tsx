@@ -146,10 +146,10 @@ export default function ContactFooter() {
     >
       <div aria-hidden className="lantern-halo absolute left-1/2 top-0 -z-10 h-[30rem] w-[min(48rem,100%)] -translate-x-1/2 opacity-50" />
 
-      <section className="container-editorial pb-14 pt-4 text-center sm:pb-24 sm:pt-6">
+      <section className="container-editorial pb-10 pt-0 text-center sm:pb-20 sm:pt-4">
         <Lantern />
 
-        <p className="eyebrow mt-6 sm:mt-10">Contact</p>
+        <p className="eyebrow mt-3 sm:mt-8">Contact</p>
         <h2 id="contact-title" className="mx-auto mt-3 max-w-3xl font-display text-[1.7rem] leading-[1.1] text-foreground sm:mt-4 sm:text-display-sm">
           Say hi <span className="text-lantern-gradient italic">anytime.</span>
         </h2>

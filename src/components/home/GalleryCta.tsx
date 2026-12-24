@@ -90,7 +90,7 @@ export default function GalleryCta() {
       ref={sectionRef}
       id="gallery"
       aria-labelledby="gallery-cta-title"
-      className="relative isolate h-[100svh] min-h-[640px] scroll-mt-0 overflow-hidden"
+      className="relative isolate h-[82svh] min-h-[540px] scroll-mt-0 overflow-hidden lg:h-[100svh] lg:min-h-[640px]"
     >
       {/* Subtle warm lantern halo behind the 3D doors so the scene melts into the studio atmosphere */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -136,7 +136,7 @@ export default function GalleryCta() {
           opening ? "opacity-0" : "opacity-100"
         }`}
       >
-        <div className="container-editorial flex h-full flex-col justify-end pb-20 pt-[calc(4.5rem+1rem)] sm:pb-10 md:pt-12 lg:justify-center lg:py-10">
+        <div className="container-editorial flex h-full flex-col justify-end pb-6 pt-8 sm:pb-10 md:pt-12 lg:justify-center lg:py-10">
           <div ref={copyRef} className="pointer-events-auto lg:ml-auto lg:w-[min(44vw,520px)]">
             <p className="eyebrow">Diayu&apos;s Selected projects</p>
             <h2 id="gallery-cta-title" className="mt-2 font-display text-[1.65rem] leading-[1.1] text-foreground sm:mt-3 sm:text-[2.1rem] lg:mt-4 lg:text-display-sm">
