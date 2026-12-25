@@ -4,13 +4,14 @@ import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Gamepad2, X } from "lucide-react";
 import type { LandmarkId } from "../landmarks";
+import ColorWheelGame from "./ColorWheelGame";
 import ProjectGuessGame from "./ProjectGuessGame";
 import TechMatchGame from "./TechMatchGame";
 import type { TotemGameDefinition } from "./types";
 
 /**
  * Central registry of playable mini-games mapped by LandmarkId.
- * Add new totem games here (design, awards, contact) without changing Playground's core logic.
+ * Add new totem games here (awards, contact) without changing Playground's core logic.
  */
 export const TOTEM_GAMES: Partial<Record<LandmarkId, TotemGameDefinition>> = {
   projects: {
@@ -26,6 +27,13 @@ export const TOTEM_GAMES: Partial<Record<LandmarkId, TotemGameDefinition>> = {
     subtitle: "Flip cards and pair all 6 tools from Diayu's stack.",
     accentColor: "#6fb7d8",
     Component: TechMatchGame,
+  },
+  design: {
+    landmarkId: "design",
+    title: "Color Memory",
+    subtitle: "Memorize each shade during the countdown, then recreate it on the wheel.",
+    accentColor: "#e47a8c",
+    Component: ColorWheelGame,
   },
 };
 
