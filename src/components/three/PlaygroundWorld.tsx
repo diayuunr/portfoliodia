@@ -1108,7 +1108,7 @@ const TOTEM_SIGN_META: Record<
   design: { badge: "PLAY NOW", gameName: "COLOR MEMORY", playable: true, iconGlyph: "◈" },
   projects: { badge: "PLAY NOW", gameName: "GUESS BUILD", playable: true, iconGlyph: "▣" },
   awards: { badge: "PLAY NOW", gameName: "TROPHY CLIMB", playable: true, iconGlyph: "★" },
-  contact: { badge: "COMING SOON", gameName: "MAIL TOSS", playable: false, iconGlyph: "✉" },
+  contact: { badge: "PLAY NOW", gameName: "MAIL TOSS", playable: true, iconGlyph: "✉" },
 };
 
 /**

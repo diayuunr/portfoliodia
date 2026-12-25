@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Gamepad2, X } from "lucide-react";
 import type { LandmarkId } from "../landmarks";
 import ColorWheelGame from "./ColorWheelGame";
+import MailTossGame from "./MailTossGame";
 import ProjectGuessGame from "./ProjectGuessGame";
 import TechMatchGame from "./TechMatchGame";
 import TrophyClimbGame from "./TrophyClimbGame";
@@ -12,7 +13,7 @@ import type { TotemGameDefinition } from "./types";
 
 /**
  * Central registry of playable mini-games mapped by LandmarkId.
- * Add new totem games here (contact) without changing Playground's core logic.
+ * All 5 island totems are wired here without changing Playground's core logic.
  */
 export const TOTEM_GAMES: Partial<Record<LandmarkId, TotemGameDefinition>> = {
   projects: {
@@ -42,6 +43,13 @@ export const TOTEM_GAMES: Partial<Record<LandmarkId, TotemGameDefinition>> = {
     subtitle: "Time your taps to stack 8 obby blocks up to the Golden Trophy.",
     accentColor: "#e8c35a",
     Component: TrophyClimbGame,
+  },
+  contact: {
+    landmarkId: "contact",
+    title: "Mail Toss",
+    subtitle: "Pull back and release to lob letters into the moving island mailbox.",
+    accentColor: "#8ccf8a",
+    Component: MailTossGame,
   },
 };
 
