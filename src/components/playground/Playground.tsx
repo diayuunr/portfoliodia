@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, ArrowUpRight, Award, Check, ChevronDown, ChevronUp, Eye, Gamepad2, HelpCircle, LogOut, Play, Star, Video, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Award, Check, ChevronDown, ChevronUp, Dices, Eye, Gamepad2, HelpCircle, LogOut, MapPin, Play, Sparkles, Star, Video, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { PlaygroundCanvas, type PlayInput, type PlayerState } from "@/components/three";
 import { useMediaQuery, usePrefersReducedMotion } from "@/hooks/useMediaQuery";
+import { BOARD_TILES, CHANCE_CARDS, getNearestTileIndex, type BoardTile, type ChanceCard } from "./board";
 import TotemGameModal, { TOTEM_GAMES } from "./games/TotemGameModal";
 import { LANDMARKS, getLandmark, type LandmarkId } from "./landmarks";
 
@@ -20,9 +21,10 @@ const KEY_MAP: Record<string, string> = {
 };
 
 /**
- * Full-screen Roblox-inspired 3D interactive island playground.
- * Features a classic Roblox topbar, collapsible leaderboard, WASD + Space jump controls,
- * mobile thumbstick + jump button, and interactive landmark badge cards.
+ * Full-screen 3D Yogyakarta Monopoly City playground centered around Tugu Jogja.
+ * Hybrid movement: freely stroll & jump around the city streets (WASD / joystick),
+ * or click Roll Dice to stroll clockwise around the 16-tile Monopoly loop and collect
+ * Title Deeds by winning mini-games at 5 iconic Jogja properties.
  */
 export default function Playground() {
   const reducedMotion = usePrefersReducedMotion();
@@ -32,11 +34,13 @@ export default function Playground() {
     keys: new Set(),
     joy: { x: 0, y: 0 },
     jump: false,
-    camYaw: 0,
+    autoWalkQueue: [],
+    camYaw: Math.PI / 2,
     camPitch: 0.46,
-    camDist: 10.5,
+    camDist: 11.2,
   });
-  const player = useRef<PlayerState>({ x: 0, z: 0, yaw: Math.PI });
+  // Spawn at Tile 0 (Titik Nol · START), facing West down Jl. Malioboro
+  const player = useRef<PlayerState>({ x: 9.6, z: 9.6, yaw: -Math.PI / 2 });
 
   const [started, setStarted] = useState(false);
   const [pov, setPov] = useState<"third" | "first">("third");
@@ -48,9 +52,93 @@ export default function Playground() {
   const [dismissed, setDismissed] = useState<LandmarkId | null>(null);
   const [celebrated, setCelebrated] = useState(false);
 
+  // Monopoly Dice Roll & Kejutan / Landmark Toast state
+  const [rolling, setRolling] = useState(false);
+  const [diceValue, setDiceValue] = useState<number | null>(null);
+  const [chanceCard, setChanceCard] = useState<ChanceCard | null>(null);
+  const [stopToast, setStopToast] = useState<BoardTile | null>(null);
+  const [passGoBanner, setPassGoBanner] = useState(false);
+  const diceTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const passGoTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (diceTimerRef.current !== null) window.clearInterval(diceTimerRef.current);
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      if (passGoTimerRef.current !== null) window.clearTimeout(passGoTimerRef.current);
+    };
+  }, []);
+
   const start = useCallback(() => {
     setStarted(true);
     setHelpOpen(false);
+  }, []);
+
+  /** Rolls a 1–6 die and queues a clockwise Monopoly stroll around Yogyakarta. */
+  const rollDice = useCallback(() => {
+    if (!started || helpOpen || activeGame !== null || rolling) return;
+
+    setChanceCard(null);
+    setStopToast(null);
+    setDismissed(null);
+    setRolling(true);
+
+    const finalRoll = 1 + Math.floor(Math.random() * 6);
+    const finishRoll = () => {
+      setDiceValue(finalRoll);
+      setRolling(false);
+
+      const p = player.current;
+      const curIdx = getNearestTileIndex(p.x, p.z);
+      const waypoints: number[] = [];
+      let passedStart = false;
+      for (let step = 1; step <= finalRoll; step++) {
+        const nextIdx = (curIdx + step) % BOARD_TILES.length;
+        if (nextIdx === 0 && curIdx !== 0) passedStart = true;
+        waypoints.push(nextIdx);
+      }
+      input.current.autoWalkQueue = waypoints;
+
+      if (passedStart) {
+        setPassGoBanner(true);
+        if (passGoTimerRef.current !== null) window.clearTimeout(passGoTimerRef.current);
+        passGoTimerRef.current = window.setTimeout(() => setPassGoBanner(false), 2600);
+      }
+    };
+
+    if (reducedMotion) {
+      finishRoll();
+      return;
+    }
+
+    let ticks = 0;
+    if (diceTimerRef.current !== null) window.clearInterval(diceTimerRef.current);
+    diceTimerRef.current = window.setInterval(() => {
+      ticks += 1;
+      setDiceValue(1 + Math.floor(Math.random() * 6));
+      if (ticks >= 7) {
+        if (diceTimerRef.current !== null) window.clearInterval(diceTimerRef.current);
+        diceTimerRef.current = null;
+        finishRoll();
+      }
+    }, 55);
+  }, [started, helpOpen, activeGame, rolling, reducedMotion]);
+
+  const handleTileArrive = useCallback((tileIndex: number) => {
+    const tile = BOARD_TILES[tileIndex];
+    if (!tile) return;
+
+    if (tile.kind === "chance") {
+      const card = CHANCE_CARDS[Math.floor(Math.random() * CHANCE_CARDS.length)];
+      setChanceCard(card);
+      setStopToast(null);
+    } else if (tile.kind === "corner" || tile.kind === "stop") {
+      setStopToast(tile);
+      setChanceCard(null);
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = window.setTimeout(() => setStopToast(null), 5000);
+    }
   }, []);
 
   // Keyboard: WASD / Arrows to walk, Shift to run, Space to jump, Escape to close dialogs.
@@ -66,8 +154,14 @@ export default function Playground() {
       if (e.code === "KeyV" && started && !helpOpen && activeGame === null) {
         setPov((prev) => (prev === "third" ? "first" : "third"));
       }
+      if (e.code === "KeyR" && !e.repeat && started && !helpOpen && activeGame === null) {
+        e.preventDefault();
+        rollDice();
+      }
       if (e.key === "Escape") {
-        if (helpOpen && started) setHelpOpen(false);
+        if (chanceCard) setChanceCard(null);
+        else if (stopToast) setStopToast(null);
+        else if (helpOpen && started) setHelpOpen(false);
         else if (near) setDismissed(near);
       }
     };
@@ -87,13 +181,14 @@ export default function Playground() {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", clear);
     };
-  }, [helpOpen, started, near, activeGame]);
+  }, [helpOpen, started, near, activeGame, chanceCard, stopToast, rollDice]);
 
   // Freeze movement while the start/help modal or a totem mini-game is open.
   useEffect(() => {
     if (helpOpen || activeGame !== null) {
       input.current.keys.clear();
       input.current.jump = false;
+      if (input.current.autoWalkQueue) input.current.autoWalkQueue.length = 0;
     }
   }, [helpOpen, activeGame]);
 
@@ -116,7 +211,7 @@ export default function Playground() {
 
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-[#6cb8ff] text-white">
-      <h1 className="sr-only">Playground: explore Diayu&apos;s Roblox-style 3D island</h1>
+      <h1 className="sr-only">Playground: explore Diayu&apos;s 3D Yogyakarta Monopoly City around Tugu Jogja</h1>
 
       <div className="absolute inset-0">
         <PlaygroundCanvas
@@ -125,14 +220,16 @@ export default function Playground() {
           player={player}
           started={started}
           discovered={discovered}
+          mastered={mastered}
           pov={pov}
           onNear={onNear}
+          onTileArrive={handleTileArrive}
           reducedMotion={reducedMotion}
         />
       </div>
 
-      {/* Classic Roblox-Style Top-Left Bar (Leave, Controls, Badges Counter) */}
-      <div className="absolute left-3 top-3 z-30 flex items-center gap-2 sm:left-4 sm:top-4">
+      {/* Top-Left HUD Bar (Leave, Roll Dice, POV, Controls, Deeds Counter) */}
+      <div className="absolute left-3 top-3 z-30 flex flex-wrap items-center gap-2 sm:left-4 sm:top-4">
         <Link
           href="/"
           className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-[#191b1d]/85 px-3.5 text-xs font-semibold text-white shadow-lifted backdrop-blur-md transition-colors hover:bg-[#2b2e33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00b06f] sm:px-4 sm:text-sm"
@@ -145,6 +242,17 @@ export default function Playground() {
           <>
             <button
               type="button"
+              onClick={rollDice}
+              disabled={rolling || activeGame !== null}
+              aria-label="Roll Monopoly dice to stroll around Yogyakarta"
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#ffd166]/45 bg-[#00b06f] px-4 text-xs font-bold text-white shadow-[0_3px_0_#007d4f] transition-all hover:bg-[#00c27a] active:translate-y-0.5 disabled:opacity-70 sm:text-sm"
+            >
+              <Dices className={`size-4 ${rolling && !reducedMotion ? "animate-spin" : ""}`} aria-hidden />
+              <span>{rolling ? "Rolling..." : diceValue ? `Roll (${diceValue})` : "Roll Dice"}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setPov((prev) => (prev === "third" ? "first" : "third"))}
               aria-label={`Switch camera view (currently ${pov === "third" ? "3rd person" : "1st person"})`}
               className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-[#191b1d]/85 px-3 font-mono text-xs font-semibold text-white shadow-lifted backdrop-blur-md transition-colors hover:bg-[#2b2e33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00b06f]"
@@ -154,7 +262,7 @@ export default function Playground() {
               ) : (
                 <Video className="size-4 text-white/80" aria-hidden />
               )}
-              <span>{pov === "first" ? "1st POV" : "3rd POV"}</span>
+              <span className="hidden sm:inline">{pov === "first" ? "1st POV" : "3rd POV"}</span>
             </button>
 
             <button
@@ -170,22 +278,37 @@ export default function Playground() {
               aria-live="polite"
               className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-[#191b1d]/85 px-3.5 font-mono text-xs font-semibold text-white shadow-lifted backdrop-blur-md"
             >
-              <Award className="size-4 text-[#00d687]" aria-hidden />
+              <Award className="size-4 text-[#ffd166]" aria-hidden />
               <span>
-                {discovered.size}/{total}
+                {mastered.size}/{total}
               </span>
-              <span className="hidden text-white/60 sm:inline">Badges</span>
+              <span className="hidden text-white/60 sm:inline">Deeds</span>
             </div>
           </>
         )}
       </div>
 
-      {/* Classic Roblox-Style Top-Right Leaderboard + Minimap */}
+      {/* Passed Titik Nol · GO Banner */}
+      <AnimatePresence>
+        {passGoBanner && (
+          <motion.div
+            role="status"
+            initial={{ opacity: 0, y: -14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#00d687]/50 bg-[#191b1d]/92 px-4 py-1.5 font-mono text-xs font-bold text-[#00e08f] shadow-lifted backdrop-blur-md"
+          >
+            ★ Passed Titik Nol · GO! Another lap around Tugu Jogja!
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Top-Right Monopoly Deeds Leaderboard + Square Jogja Minimap */}
       {started && (
         <RobloxLeaderboard discovered={discovered} mastered={mastered} player={player} compact={touch} />
       )}
 
-      {/* Centered Bottom Roblox-Style Totem Dialog Card (prominent Mini-Game CTA at top!) */}
+      {/* Centered Bottom Monopoly Title Deed Card (with Property Color Header + Mini-Game CTA) */}
       <AnimatePresence>
         {showCard && card && (
           <motion.section
@@ -196,15 +319,23 @@ export default function Playground() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: reducedMotion ? 0.1 : 0.26, ease: [0.22, 1, 0.36, 1] }}
-            className={`absolute left-1/2 z-20 w-[min(660px,calc(100vw-1.5rem))] -translate-x-1/2 overflow-y-auto rounded-lg border border-white/15 bg-[#191b1d]/94 p-4 text-white shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:p-5 ${
+            className={`absolute left-1/2 z-20 w-[min(660px,calc(100vw-1.5rem))] -translate-x-1/2 overflow-hidden overflow-y-auto rounded-xl border border-white/15 bg-[#191b1d]/94 text-white shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)] backdrop-blur-xl ${
               touch ? "top-16 max-h-[46svh]" : "bottom-5 max-h-[54svh]"
             }`}
           >
+            {/* Authentic Monopoly Property Color Band */}
+            <div className="h-2.5 w-full" style={{ backgroundColor: card.color }} />
+            <div className="p-4 sm:p-5">
             {/* Header Row */}
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: card.color }}>
-                  {card.name} · {card.eyebrow}
+                <p className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: card.color }}>
+                  <span>{card.name} · {card.eyebrow}</span>
+                  {mastered.has(card.id) && (
+                    <span className="rounded bg-[#ffd166]/20 px-1.5 py-0.5 text-[9px] text-[#ffd166]">
+                      OWNED ★
+                    </span>
+                  )}
                 </p>
                 <h2 id={`card-${card.id}`} className="mt-0.5 font-display text-xl leading-tight text-white sm:text-2xl">
                   {card.title}
@@ -213,7 +344,7 @@ export default function Playground() {
               <button
                 type="button"
                 onClick={() => setDismissed(card.id)}
-                aria-label="Close totem dialog"
+                aria-label="Close property deed dialog"
                 className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-white/12 bg-white/5 text-white/75 transition-colors hover:bg-white/12 hover:text-white focus-visible:outline-2 focus-visible:outline-[#00b06f]"
               >
                 <X className="size-4" aria-hidden />
@@ -283,11 +414,82 @@ export default function Playground() {
                 ))}
               </ul>
             </div>
+            </div>
           </motion.section>
         )}
       </AnimatePresence>
 
-      {/* All Badges Collected Banner */}
+      {/* Kartu Kejutan (Monopoly Chance Card Popup) */}
+      <AnimatePresence>
+        {chanceCard && !showCard && activeGame === null && (
+          <motion.div
+            role="dialog"
+            aria-label="Kartu Kejutan"
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            className="absolute bottom-6 left-1/2 z-20 w-[min(420px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-[#f59e0b]/55 bg-[#191b1d]/95 text-white shadow-lifted backdrop-blur-xl"
+          >
+            <div className="flex items-center justify-between bg-[#f59e0b] px-4 py-2 text-[#1c1917]">
+              <span className="flex items-center gap-1.5 font-mono text-[11px] font-extrabold uppercase tracking-wider">
+                <Sparkles className="size-3.5" aria-hidden />
+                Kartu Kejutan · {chanceCard.badge}
+              </span>
+              <button
+                type="button"
+                onClick={() => setChanceCard(null)}
+                aria-label="Close Chance card"
+                className="cursor-pointer rounded p-0.5 hover:bg-black/10"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+            <div className="p-4">
+              <h3 className="font-display text-lg text-white">{chanceCard.title}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-white/80 sm:text-sm">{chanceCard.body}</p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Jogja City Stop / Corner Landmark Toast */}
+      <AnimatePresence>
+        {stopToast && !showCard && !chanceCard && activeGame === null && (
+          <motion.div
+            role="status"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="absolute bottom-6 left-1/2 z-20 flex w-[min(440px,calc(100vw-2rem))] -translate-x-1/2 items-start justify-between gap-3 rounded-xl border border-white/15 bg-[#191b1d]/92 px-4 py-3 text-white shadow-lifted backdrop-blur-xl"
+          >
+            <div className="flex items-start gap-2.5">
+              <span
+                className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg text-white"
+                style={{ backgroundColor: stopToast.color }}
+              >
+                <MapPin className="size-4" aria-hidden />
+              </span>
+              <div>
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider" style={{ color: stopToast.color }}>
+                  {stopToast.tag} · Yogyakarta Stop
+                </p>
+                <p className="text-sm font-bold text-white">{stopToast.name}</p>
+                <p className="mt-0.5 text-xs text-white/75">{stopToast.flavor}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStopToast(null)}
+              aria-label="Dismiss stop info"
+              className="shrink-0 cursor-pointer rounded p-1 text-white/60 hover:bg-white/10 hover:text-white"
+            >
+              <X className="size-3.5" aria-hidden />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* All Properties Visited Banner */}
       <AnimatePresence>
         {showCelebration && (
           <motion.div
@@ -298,10 +500,10 @@ export default function Playground() {
             className="absolute inset-x-3 top-16 z-20 mx-auto max-w-md rounded-xl border border-[#00b06f]/50 bg-[#191b1d]/94 p-5 text-center text-white shadow-lifted backdrop-blur-xl sm:top-5"
           >
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d687]">
-              All {total}/{total} Badges Collected!
+              All {total}/{total} Jogja Properties Discovered!
             </p>
-            <h2 className="mt-1 font-display text-2xl">GG! You explored the whole island!</h2>
-            <p className="mt-2 text-sm text-white/75">Thanks for playing. Want to check out the projects museum next?</p>
+            <h2 className="mt-1 font-display text-2xl">GG! You toured all of Yogyakarta!</h2>
+            <p className="mt-2 text-sm text-white/75">Thanks for strolling around Tugu Jogja. Want to visit the projects gallery next?</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Link
                 href="/projects"
@@ -356,16 +558,17 @@ export default function Playground() {
               transition={{ duration: reducedMotion ? 0.1 : 0.35, ease: [0.22, 1, 0.36, 1] }}
               className="w-full max-w-md rounded-2xl border border-white/15 bg-[#191b1d]/95 p-6 text-white shadow-lifted sm:p-7"
             >
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#00d687]">
-                Diayu&apos;s Studio Experience
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ffd166]">
+                Yogyakarta 3D Monopoly City
               </p>
               <h2 id="play-help-title" className="mt-1.5 font-display text-3xl leading-tight">
-                Welcome to the Island!
+                Stroll Around Tugu Jogja!
               </h2>
               <p className="mt-2.5 text-sm leading-relaxed text-white/75">
-                Walk and jump around the island, follow the{" "}
-                <strong className="text-white">floating game signs</strong> above each totem, and
-                play mini-games to earn all <strong className="text-white">{total} badges</strong>.
+                Walk freely down Jogja&apos;s Monopoly streets or tap{" "}
+                <strong className="text-white">Roll Dice</strong> to hop clockwise around{" "}
+                <strong className="text-white">Tugu Jogja</strong>. Win mini-games at all{" "}
+                <strong className="text-white">{total} landmarks</strong> to claim every Title Deed!
               </p>
 
               <div className="mt-5 grid gap-2.5 rounded-xl bg-white/6 p-4 text-sm">
@@ -407,8 +610,8 @@ export default function Playground() {
                       jump · <kbd className="rounded-md border border-white/25 bg-white/10 px-2 py-1 font-mono text-xs">Shift</kbd> run
                     </p>
                     <p className="flex items-center gap-3">
-                      <kbd className="rounded-md border border-white/25 bg-white/10 px-2 py-1 font-mono text-xs">Drag / Q E</kbd>
-                      rotate POV · <kbd className="rounded-md border border-white/25 bg-white/10 px-2 py-1 font-mono text-xs">V</kbd> 1st/3rd person
+                      <kbd className="rounded-md border border-white/25 bg-white/10 px-2 py-1 font-mono text-xs">R</kbd>
+                      roll Monopoly dice · <kbd className="rounded-md border border-white/25 bg-white/10 px-2 py-1 font-mono text-xs">Drag / Q E</kbd> rotate POV · <kbd className="rounded-md border border-white/25 bg-white/10 px-2 py-1 font-mono text-xs">V</kbd> 1st/3rd POV
                     </p>
                   </>
                 )}
@@ -464,8 +667,8 @@ function RobloxLeaderboard({
 
   return (
     <aside
-      aria-label="Island landmarks leaderboard"
-      className="absolute right-3 top-3 z-30 w-[196px] overflow-hidden rounded-md border border-white/12 bg-[#191b1d]/82 text-white shadow-lifted backdrop-blur-md sm:right-4 sm:top-4 sm:w-[220px]"
+      aria-label="Yogyakarta Monopoly properties leaderboard"
+      className="absolute right-3 top-3 z-30 w-[196px] overflow-hidden rounded-md border border-white/12 bg-[#191b1d]/82 text-white shadow-lifted backdrop-blur-md sm:right-4 sm:top-4 sm:w-[224px]"
     >
       <button
         type="button"
@@ -473,31 +676,41 @@ function RobloxLeaderboard({
         aria-expanded={listOpen}
         className="flex w-full cursor-pointer items-center justify-between border-b border-white/10 px-3 py-2 text-left text-xs font-semibold text-white/90 hover:bg-white/5"
       >
-        <span>Island Landmarks</span>
+        <span>Jogja Properties</span>
         {listOpen ? <ChevronUp className="size-3.5 text-white/60" /> : <ChevronDown className="size-3.5 text-white/60" />}
       </button>
 
       {listOpen && (
         <div className="p-2.5">
-          {/* Compact top-down studded island minimap */}
+          {/* Top-down Square Yogyakarta Monopoly Minimap centered on Tugu Jogja */}
           <div className="mb-2 flex justify-center">
-            <svg viewBox="-13.5 -13.5 27 27" className="size-16 shrink-0" role="img" aria-label="Island minimap">
-              <circle r="13" fill="#4eb34a" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="0.6" />
-              <circle r="7.4" fill="none" stroke="#e5e8ec" strokeWidth="1.3" />
-              <rect x="-1.6" y="-1.6" width="3.2" height="3.2" fill="#9aa1a8" />
+            <svg viewBox="-13.5 -13.5 27 27" className="size-[72px] shrink-0" role="img" aria-label="Yogyakarta Monopoly city minimap">
+              <rect x="-12.8" y="-12.8" width="25.6" height="25.6" rx="1.6" fill="#4a2e1d" stroke="#ffffff" strokeOpacity="0.3" strokeWidth="0.6" />
+              <rect x="-12" y="-12" width="24" height="24" rx="0.8" fill="#58b354" />
+              {/* Perimeter Monopoly street track */}
+              <rect x="-9.6" y="-9.6" width="19.2" height="19.2" fill="none" stroke="#f3ead8" strokeWidth="3.6" />
+              {/* 4 Radial boulevards to Tugu Jogja */}
+              <line x1="0" y1="-7.8" x2="0" y2="7.8" stroke="#555c66" strokeWidth="1.5" />
+              <line x1="-7.8" y1="0" x2="7.8" y2="0" stroke="#555c66" strokeWidth="1.5" />
+              {/* Center Tugu Jogja Roundabout */}
+              <circle r="2.6" fill="#474d57" />
+              <circle r="1.25" fill="#ffd166" stroke="#ffffff" strokeWidth="0.45" />
+              {/* 5 Playable Property Tiles */}
               {LANDMARKS.map((l) => (
-                <circle
+                <rect
                   key={l.id}
-                  cx={l.position[0]}
-                  cy={l.position[1]}
-                  r={discovered.has(l.id) ? 1.55 : 1.2}
-                  fill={discovered.has(l.id) ? l.color : "#191b1d"}
+                  x={l.position[0] - 1.5}
+                  y={l.position[1] - 1.5}
+                  width="3"
+                  height="3"
+                  rx="0.5"
+                  fill={mastered.has(l.id) ? "#ffd166" : discovered.has(l.id) ? l.color : "#191b1d"}
                   stroke={l.color}
-                  strokeWidth="0.6"
+                  strokeWidth="0.65"
                 />
               ))}
               <g ref={dot}>
-                <path d="M0 -1.9 L1.4 1.3 L0 0.6 L-1.4 1.3 Z" fill="#ffffff" stroke="#191b1d" strokeWidth="0.35" />
+                <path d="M0 -2.1 L1.5 1.4 L0 0.65 L-1.5 1.4 Z" fill="#ffffff" stroke="#191b1d" strokeWidth="0.4" />
               </g>
             </svg>
           </div>

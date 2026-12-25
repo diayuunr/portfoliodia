@@ -12,44 +12,37 @@ export interface LandmarkItem {
 
 export interface Landmark {
   id: LandmarkId;
-  /** Short name for the checklist. */
+  /** Short Monopoly property name for the leaderboard & deed header. */
   name: string;
   eyebrow: string;
   title: string;
   blurb: string;
   items: readonly LandmarkItem[];
   link?: { href: string; label: string; external?: boolean };
-  /** Glow color in the world and on the minimap. */
+  /** Monopoly color-group accent in the 3D city and on the minimap. */
   color: string;
-  /** Position on the island (x, z). */
+  /** Position on the 16-tile Yogyakarta Monopoly perimeter track (x, z). */
   position: readonly [number, number];
 }
-
-/** Landmarks sit on a ring around the central plaza. */
-const RING = 7.4;
-const at = (deg: number): readonly [number, number] => {
-  const a = (deg * Math.PI) / 180;
-  return [Math.sin(a) * RING, -Math.cos(a) * RING];
-};
 
 const featured = projects.filter((p) => p.featured);
 
 export const LANDMARKS: readonly Landmark[] = [
   {
     id: "projects",
-    name: "Gallery easel",
-    eyebrow: "Featured projects",
+    name: "Jl. Malioboro",
+    eyebrow: "Property · Featured Projects",
     title: `${projects.length} pieces in the gallery`,
     blurb: "A few of the things I've built lately. The full exhibition lives behind the grand doors.",
     items: featured.slice(0, 5).map((p) => ({ label: p.title, detail: `${p.category} · ${projectYear(p)}` })),
     link: { href: "/projects", label: "Walk the gallery" },
     color: "#f2a65a",
-    position: at(0),
+    position: [4.8, 9.6],
   },
   {
     id: "tech",
-    name: "Tech totem",
-    eyebrow: "Tech stack",
+    name: "UGM Bulaksumur",
+    eyebrow: "Property · Tech Stack",
     title: "The tools I reach for most",
     blurb: "Counted straight from my projects, plus the languages I write every day.",
     items: [
@@ -63,32 +56,32 @@ export const LANDMARKS: readonly Landmark[] = [
       },
     ],
     color: "#6fb7d8",
-    position: at(72),
+    position: [0, -9.6],
   },
   {
     id: "design",
-    name: "Design corner",
-    eyebrow: "Design fun fact",
+    name: "Museum Batik",
+    eyebrow: "Property · Design Fun Fact",
     title: "I also win design contests",
     blurb: `Besides code, I make infographics and visuals with ${designTools.join(" and ")}, and they've placed in competitions.`,
     items: designWins.map((a) => ({ label: a.title, detail: a.organization })),
     color: "#e47a8c",
-    position: at(144),
+    position: [9.6, 0],
   },
   {
     id: "awards",
-    name: "Trophy stand",
-    eyebrow: "Awards",
+    name: "Keraton Yogyakarta",
+    eyebrow: "Property · Awards",
     title: "Recognition along the way",
     blurb: "Moments I'm grateful for, outside the code editor.",
     items: awards.map((a) => ({ label: a.title, detail: a.highlights?.[0] ?? a.organization })),
     color: "#e8c35a",
-    position: at(216),
+    position: [-9.6, 4.8],
   },
   {
     id: "contact",
-    name: "Mailbox",
-    eyebrow: "Contact",
+    name: "Kantor Pos Besar",
+    eyebrow: "Property · Contact",
     title: "Say hello",
     blurb: contact.intro,
     items: [
@@ -100,7 +93,7 @@ export const LANDMARKS: readonly Landmark[] = [
     ],
     link: { href: `mailto:${contact.email}`, label: "Write me an email", external: true },
     color: "#8ccf8a",
-    position: at(288),
+    position: [9.6, 4.8],
   },
 ];
 

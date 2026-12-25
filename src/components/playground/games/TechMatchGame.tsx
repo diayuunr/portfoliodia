@@ -290,7 +290,7 @@ export default function TechMatchGame({ onWin, reducedMotion }: TotemGameProps) 
           <div className="flex items-center gap-2.5">
             <Sparkles className="size-5 shrink-0 text-[#00d687]" aria-hidden />
             <div>
-              <p className="text-sm font-bold text-white">Tech Totem Mastered! ★</p>
+              <p className="text-sm font-bold text-white">UGM Mastered! ★</p>
               <p className="text-xs text-white/75">
                 Matched all 6 pairs in {moves} moves ({seconds}s).
               </p>

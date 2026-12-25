@@ -220,7 +220,7 @@ export default function ColorWheelGame({ onWin }: TotemGameProps) {
         }`}
       >
         <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d687]">
-          {passed ? "Design Corner Mastered! ★" : "Good Practice!"}
+          {passed ? "Museum Batik Mastered! ★" : "Good Practice!"}
         </p>
         <p className="mt-2 font-display text-4xl font-semibold text-white">
           {avg}% <span className="text-base font-normal text-white/55">avg accuracy</span>

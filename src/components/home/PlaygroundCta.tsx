@@ -28,7 +28,7 @@ export default function PlaygroundCta() {
     camPitch: 0.46,
     camDist: 10.5,
   });
-  const previewPlayer = useRef<PlayerState>({ x: 0, z: 0, yaw: Math.PI });
+  const previewPlayer = useRef<PlayerState>({ x: 9.6, z: 9.6, yaw: -Math.PI / 2 });
   const noopNear = useCallback(() => {}, []);
 
   // Lazy-mount only when approaching the section, and pause GPU rendering whenever scrolled out of view.
@@ -79,13 +79,13 @@ export default function PlaygroundCta() {
             id="playground-cta-title"
             className="mt-2 font-display text-[1.65rem] leading-[1.1] text-foreground sm:mt-3 sm:text-[2.1rem] lg:mt-4 lg:text-display-sm"
           >
-            Diayu&apos;s Mini <span className="text-lantern-gradient italic">Roblox-Style</span> World.
+            Stroll Around <span className="text-lantern-gradient italic">Yogyakarta</span> Monopoly City.
           </h2>
 
           <p className="mt-2.5 max-w-prose text-xs leading-relaxed text-muted-foreground sm:mt-3.5 sm:text-sm lg:mt-5 lg:text-base">
-            Since I love playing Roblox, I turned my portfolio into a blocky 3D island you can
-            walk and jump around. Spawn at the plaza and play mini-games at all{" "}
-            {LANDMARKS.length} totems.
+            I turned my portfolio into a 3D Monopoly-style miniature Yogyakarta centered around{" "}
+            <strong className="font-semibold text-foreground">Tugu Jogja</strong>. Stroll freely or
+            roll the dice around the city to play mini-games at all {LANDMARKS.length} landmarks.
           </p>
 
           <dl className="mt-4 flex flex-wrap items-start justify-center gap-x-6 gap-y-2.5 sm:mt-6 sm:gap-x-10 lg:mt-7 lg:justify-start">

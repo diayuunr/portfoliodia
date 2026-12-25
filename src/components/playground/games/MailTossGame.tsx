@@ -860,7 +860,7 @@ export default function MailTossGame({ onWin, reducedMotion }: TotemGameProps) {
             )}
             <div>
               <p className="text-sm font-bold text-white">
-                {status === "won" ? "Special Delivery Mastered! ✉" : "Out of Envelopes!"}
+                {status === "won" ? "Kantor Pos Mastered! ✉" : "Out of Envelopes!"}
               </p>
               <p className="text-xs text-white/75">
                 {status === "won"

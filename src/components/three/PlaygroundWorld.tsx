@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Sparkles, useTexture } from "@react-three/drei";
+import { Sparkles } from "@react-three/drei";
 import * as THREE from "three";
-import { projects } from "@/data/portfolio";
+import { BOARD_HALF, BOARD_TILES, TILE_SIZE, type BoardTile } from "@/components/playground/board";
 import { LANDMARKS, type Landmark, type LandmarkId } from "@/components/playground/landmarks";
+import { GameSpotModel, PlaceModel, hasPlaceModel } from "./JogjaLandmarks";
 
 /* -------------------------------------------------------------------------- */
 /*  Shared state with the DOM layer                                           */
@@ -18,6 +19,8 @@ export interface PlayInput {
   joy: { x: number; y: number };
   /** True when the player presses Space or the mobile Jump button. */
   jump?: boolean;
+  /** Queued Monopoly tile indices to auto-stroll through after a Dice Roll. */
+  autoWalkQueue?: number[];
   /** Target horizontal camera orbit angle in radians (0 = looking down -Z). */
   camYaw: number;
   /** Target vertical camera pitch angle in radians. */
@@ -38,47 +41,66 @@ export interface PlaygroundWorldProps {
   player: MutableRefObject<PlayerState>;
   started: boolean;
   discovered: ReadonlySet<LandmarkId>;
+  /** Properties whose mini-games have been won (displays a 3D Monopoly house + star). */
+  mastered?: ReadonlySet<LandmarkId>;
   /** Camera point-of-view mode: classic Roblox 3rd-person orbit or 1st-person eyes view. */
   pov?: "third" | "first";
   /** When true (homepage preview), renders transparent studio backdrop with no blue sky dome. */
   preview?: boolean;
   onNear: (id: LandmarkId | null) => void;
+  /** Fired when an auto-stroll from a Dice Roll finishes arriving at a board tile. */
+  onTileArrive?: (tileIndex: number) => void;
   reducedMotion?: boolean;
 }
 
 /* -------------------------------------------------------------------------- */
-/*  World constants                                                           */
+/*  World constants (Yogyakarta Monopoly City)                                */
 /* -------------------------------------------------------------------------- */
 
-const ISLAND_R = 13;
-const PLAY_R = 11.6;
-const TRIGGER_R = 2.7;
-const PEDESTAL_R = 1.15;
+// Stop just past the tiles so the miniature landmarks on the board rim stay clear of the player.
+const PLAY_HALF = BOARD_HALF - 0.75;
+const TRIGGER_R = 2.6;
 const PLAYER_R = 0.4;
-const WALK = 4.6;
-const RUN = 7.4;
+const WALK = 4.9;
+const RUN = 7.8;
+const AUTO_WALK = 6.2;
 const JUMP_VEL = 9.4;
 const GRAVITY = 26;
 const GROUND_Y = 0.3;
 
+/** Trees placed neatly inside the 4 lush inner park quadrants around Tugu Jogja. */
 const TREES: ReadonlyArray<readonly [number, number, number]> = [
-  [-10.2, -4.5, 1.1], [-9.4, 3.6, 0.9], [-4.5, 10.1, 1.2], [3.2, 10.6, 1], [9.8, 5.2, 1.15],
-  [10.4, -3.2, 0.95], [5.6, -9.9, 1.05], [-5.8, -9.6, 0.9], [-11.3, 0.4, 0.8], [0.6, -11.4, 0.85],
+  [-5.7, -5.8, 0.92], [-3.2, -5.9, 0.8],
+  [5.7, -5.8, 0.9], [5.9, -3.1, 0.78],
+  [5.7, 5.8, 0.92], [3.2, 5.9, 0.82],
+  [-5.7, 5.8, 0.9], [-5.9, 3.1, 0.8],
 ];
-const ROCKS: ReadonlyArray<readonly [number, number, number]> = [
-  [-3.6, 3.9, 0.45], [4.4, 2.6, 0.35], [2.2, -4.4, 0.3], [-4.8, -2.2, 0.4], [8.6, 8.2, 0.55], [-8.8, -7.8, 0.5],
-];
+
+/** Classic Yogyakarta street lamps around Tugu roundabout and inner boulevard corners. */
 const LANTERNS: ReadonlyArray<readonly [number, number]> = [
-  [2.9, 2.9], [-2.9, 2.9], [2.9, -2.9], [-2.9, -2.9],
+  [2.5, 2.5], [-2.5, 2.5], [2.5, -2.5], [-2.5, -2.5],
+  [6.9, 6.9], [-6.9, 6.9], [6.9, -6.9], [-6.9, -6.9],
+];
+
+/** Inner-quadrant stylized Jogja city blocks (x, z) — keep perimeter Monopoly track 100% unobstructed! */
+const CITY_QUADRANTS: ReadonlyArray<readonly [number, number]> = [
+  [-4.4, -4.4],
+  [4.4, -4.4],
+  [4.4, 4.4],
+  [-4.4, 4.4],
 ];
 
 /** Everything the player bumps into, as circles (x, z, radius). */
 const OBSTACLES: ReadonlyArray<readonly [number, number, number]> = [
-  ...LANDMARKS.map((l) => [l.position[0], l.position[1], PEDESTAL_R] as const),
-  ...TREES.map(([x, z, s]) => [x, z, 0.45 * s] as const),
-  ...ROCKS.map(([x, z, s]) => [x, z, s * 1.1] as const),
+  [0, 0, 1.85], // Tugu Jogja monument base (roundabout road outside r=1.85 is walkable)
+  ...CITY_QUADRANTS.map(([x, z]) => [x, z, 1.45] as const),
+  ...TREES.map(([x, z, s]) => [x, z, 0.42 * s] as const),
   ...LANTERNS.map(([x, z]) => [x, z, 0.18] as const),
 ];
+
+/** Distance from the center to the rim miniatures behind side tiles and corner tiles. */
+const RIM_SIDE = 12.8;
+const RIM_CORNER = 12.75;
 
 const damp = (k: number, dt: number) => 1 - Math.exp(-k * dt);
 
@@ -91,9 +113,11 @@ export default function PlaygroundWorld({
   player,
   started,
   discovered,
+  mastered,
   pov = "third",
   preview = false,
   onNear,
+  onTileArrive,
   reducedMotion = false,
 }: PlaygroundWorldProps) {
   const avatar = useRef<THREE.Group>(null);
@@ -158,13 +182,41 @@ export default function PlaygroundWorld({
     const sinY = Math.sin(camYaw.current);
     const cosY = Math.cos(camYaw.current);
     // Forward = (-sinY, -cosY), Right = (cosY, -sinY)
-    const worldDirX = -sinY * iy + cosY * ix;
-    const worldDirZ = -cosY * iy - sinY * ix;
+    let worldDirX = -sinY * iy + cosY * ix;
+    let worldDirZ = -cosY * iy - sinY * ix;
+    let targetSpeed = run ? RUN : WALK;
 
-    const speed = run ? RUN : WALK;
+    // 1a. Hybrid Monopoly Auto-Walk: manual input cancels auto-walk immediately!
+    const queue = input.current.autoWalkQueue;
+    if (started && len > 0.05 && queue && queue.length > 0) {
+      queue.length = 0;
+    } else if (started && queue && queue.length > 0) {
+      const targetTile = BOARD_TILES[queue[0]];
+      if (targetTile) {
+        const dx = targetTile.position[0] - p.x;
+        const dz = targetTile.position[1] - p.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= 0.35) {
+          const arrivedIndex = queue.shift()!;
+          if (queue.length === 0) {
+            p.x = targetTile.position[0];
+            p.z = targetTile.position[1];
+            onTileArrive?.(arrivedIndex);
+          }
+        } else {
+          worldDirX = dx / dist;
+          worldDirZ = dz / dist;
+          targetSpeed = AUTO_WALK;
+        }
+      } else {
+        queue.shift();
+      }
+    }
+
+    const activeMove = Math.hypot(worldDirX, worldDirZ) > 0.05;
     const v = vel.current;
-    v.x += (worldDirX * speed - v.x) * damp(len > 0.05 ? 9 : 7, dt);
-    v.y += (worldDirZ * speed - v.y) * damp(len > 0.05 ? 9 : 7, dt);
+    v.x += (worldDirX * targetSpeed - v.x) * damp(activeMove ? 10 : 8, dt);
+    v.y += (worldDirZ * targetSpeed - v.y) * damp(activeMove ? 10 : 8, dt);
 
     // 1b. Vertical jump physics
     if (jumpY.current > 0 || jumpVy.current > 0) {
@@ -176,7 +228,7 @@ export default function PlaygroundWorld({
       }
     }
 
-    // 2. Move, then resolve collisions.
+    // 2. Move, then resolve collisions against Tugu Jogja, buildings, and square board edges.
     p.x += v.x * dt;
     p.z += v.y * dt;
     for (const [ox, oz, r] of OBSTACLES) {
@@ -189,11 +241,8 @@ export default function PlaygroundWorld({
         p.z = oz + (dz / d) * min;
       }
     }
-    const fromCenter = Math.hypot(p.x, p.z);
-    if (fromCenter > PLAY_R) {
-      p.x *= PLAY_R / fromCenter;
-      p.z *= PLAY_R / fromCenter;
-    }
+    p.x = THREE.MathUtils.clamp(p.x, -PLAY_HALF, PLAY_HALF);
+    p.z = THREE.MathUtils.clamp(p.z, -PLAY_HALF, PLAY_HALF);
 
     // 3. Face the walking direction (or camera gaze in 1st-person POV).
     const moving = v.length();
@@ -297,26 +346,27 @@ export default function PlaygroundWorld({
         shadow-bias={-0.0006}
       />
 
-      <Island />
+      <YogyakartaMonopolyBoard discovered={discovered} mastered={mastered} preview={preview} />
+      <TuguJogja preview={preview} />
       {TREES.map(([x, z, s], i) => (
         <Tree key={i} position={[x, 0.3, z]} scale={s} tint={i % 3} />
-      ))}
-      {ROCKS.map(([x, z, s], i) => (
-        <mesh key={i} position={[x, 0.3 + s * 0.36, z]} scale={[s * 1.15, s * 0.75, s]} rotation={[0, i * 0.9, 0]} castShadow={!preview} receiveShadow={!preview}>
-          <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial color="#9ea4ab" roughness={0.82} />
-        </mesh>
       ))}
       {LANTERNS.map(([x, z], i) => (
         <Lantern key={i} position={[x, 0.3, z]} />
       ))}
       {!preview && <Clouds reducedMotion={reducedMotion} />}
       {!reducedMotion && (
-        <Sparkles count={preview ? 18 : 40} scale={[24, 6, 24]} position={[0, 3, 0]} size={2.6} speed={0.28} color="#fff7cc" opacity={0.75} />
+        <Sparkles count={preview ? 18 : 36} scale={[26, 6, 26]} position={[0, 3.5, 0]} size={2.4} speed={0.26} color="#fff7cc" opacity={0.7} />
       )}
 
       {LANDMARKS.map((l) => (
-        <LandmarkPedestal key={l.id} landmark={l} found={discovered.has(l.id)} reducedMotion={reducedMotion} />
+        <LandmarkPedestal
+          key={l.id}
+          landmark={l}
+          found={discovered.has(l.id)}
+          owned={mastered?.has(l.id) ?? false}
+          reducedMotion={reducedMotion}
+        />
       ))}
 
       <group ref={avatar}>
@@ -327,116 +377,8 @@ export default function PlaygroundWorld({
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Classic Roblox Procedural Textures (Studded Grass, SpawnLocation, Face)   */
+/*  Custom Procedural Textures (Roblox Face & Y2K Baggy Jeans)                */
 /* -------------------------------------------------------------------------- */
-
-/** Generates a classic embossed Roblox plastic-studs grass texture. */
-function useStuddedGrassTexture(): THREE.CanvasTexture | null {
-  const texture = useMemo(() => {
-    try {
-      if (typeof document === "undefined") return null;
-      const size = 256;
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = size;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return null;
-
-      ctx.fillStyle = "#4eb34a";
-      ctx.fillRect(0, 0, size, size);
-
-      const cell = 32;
-      for (let y = 0; y < size; y += cell) {
-        for (let x = 0; x < size; x += cell) {
-          // Subtle tile bevel
-          ctx.strokeStyle = "rgba(38, 112, 36, 0.22)";
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
-
-          // Embossed circular Roblox stud
-          ctx.fillStyle = "rgba(34, 98, 32, 0.35)";
-          ctx.beginPath();
-          ctx.arc(x + cell / 2 + 1, y + cell / 2 + 1.5, 7.5, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = "#5cc657";
-          ctx.beginPath();
-          ctx.arc(x + cell / 2, y + cell / 2, 7.2, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-          ctx.beginPath();
-          ctx.arc(x + cell / 2 - 1.5, y + cell / 2 - 1.5, 3.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(9, 9);
-      tex.anisotropy = 4;
-      tex.needsUpdate = true;
-      return tex;
-    } catch {
-      return null;
-    }
-  }, []);
-
-  useEffect(() => () => texture?.dispose(), [texture]);
-  return texture;
-}
-
-/** Generates the iconic grey Roblox SpawnLocation decal with the white sun/star emblem. */
-function useSpawnDecalTexture(): THREE.CanvasTexture | null {
-  const texture = useMemo(() => {
-    try {
-      if (typeof document === "undefined") return null;
-      const size = 256;
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = size;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return null;
-
-      ctx.fillStyle = "#a3a9b0";
-      ctx.fillRect(0, 0, size, size);
-
-      ctx.strokeStyle = "#777d85";
-      ctx.lineWidth = 8;
-      ctx.strokeRect(10, 10, size - 20, size - 20);
-
-      // Iconic white SpawnLocation ring + rays
-      ctx.strokeStyle = "#ffffff";
-      ctx.fillStyle = "#ffffff";
-      ctx.lineWidth = 10;
-      ctx.beginPath();
-      ctx.arc(128, 128, 56, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(128, 128, 18, 0, Math.PI * 2);
-      ctx.fill();
-
-      for (let i = 0; i < 8; i++) {
-        const a = (i * Math.PI) / 4;
-        ctx.beginPath();
-        ctx.moveTo(128 + Math.cos(a) * 68, 128 + Math.sin(a) * 68);
-        ctx.lineTo(128 + Math.cos(a) * 94, 128 + Math.sin(a) * 94);
-        ctx.stroke();
-      }
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.needsUpdate = true;
-      return tex;
-    } catch {
-      return null;
-    }
-  }, []);
-
-  useEffect(() => () => texture?.dispose(), [texture]);
-  return texture;
-}
 
 /** Generates Diayu's custom anime-style Roblox face decal (big slate eyes, rosy blush, soft bangs). */
 function useRobloxFaceTexture(): THREE.CanvasTexture | null {
@@ -905,57 +847,521 @@ function Sky() {
   );
 }
 
-function Island() {
-  const grassMap = useStuddedGrassTexture();
-  const spawnMap = useSpawnDecalTexture();
+/** Generates a crisp Monopoly-style 3D board tile texture for each Yogyakarta street stop. */
+function useMonopolyTileTexture(tile: BoardTile): THREE.CanvasTexture | null {
+  const texture = useMemo(() => {
+    try {
+      if (typeof document === "undefined") return null;
+      const size = 256;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+
+      // Warm vintage Monopoly board parchment card surface
+      ctx.fillStyle = tile.kind === "corner" ? "#f9f1dc" : "#f4ecdc";
+      ctx.fillRect(0, 0, size, size);
+
+      // Crisp dark border frame
+      ctx.strokeStyle = "#2b2520";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, size - 8, size - 8);
+
+      // Colored property band at the top edge (oriented toward Tugu Jogja)
+      if (tile.kind === "property") {
+        ctx.fillStyle = tile.color;
+        ctx.fillRect(8, 8, size - 16, 56);
+        ctx.fillStyle = "rgba(0,0,0,0.16)";
+        ctx.fillRect(8, 60, size - 16, 4);
+      } else if (tile.kind === "chance") {
+        ctx.fillStyle = "#fef3c7";
+        ctx.fillRect(8, 8, size - 16, size - 16);
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 5;
+        ctx.strokeRect(14, 14, size - 28, size - 28);
+      } else if (tile.kind === "corner") {
+        ctx.fillStyle = tile.color;
+        ctx.fillRect(8, 8, size - 16, 38);
+      } else {
+        ctx.fillStyle = tile.color;
+        ctx.fillRect(8, 8, size - 16, 28);
+      }
+
+      // Big centered '?' watermark on Chance / Kejutan tiles
+      if (tile.kind === "chance") {
+        ctx.fillStyle = "#d97706";
+        ctx.font = '900 106px Georgia, serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("?", size / 2, size / 2 - 14);
+      }
+
+      // Street / Landmark Title
+      ctx.fillStyle = "#1f1b18";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const lines = tile.shortName.split("\n");
+      ctx.font = tile.kind === "corner" ? '800 28px "Plus Jakarta Sans", sans-serif' : '800 25px "Plus Jakarta Sans", sans-serif';
+      const baseY = tile.kind === "chance" ? 196 : tile.kind === "property" ? 132 : 124;
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, size / 2, baseY + idx * 32);
+      });
+
+      // Bottom Monopoly Tag Pill
+      ctx.fillStyle = tile.kind === "property" ? tile.color : "#3b342e";
+      const pillW = 156;
+      const pillH = 34;
+      ctx.beginPath();
+      ctx.roundRect((size - pillW) / 2, size - 52, pillW, pillH, 8);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '700 19px "IBM Plex Sans", monospace';
+      ctx.fillText(tile.tag, size / 2, size - 34);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    } catch {
+      return null;
+    }
+  }, [tile]);
+
+  useEffect(() => () => texture?.dispose(), [texture]);
+  return texture;
+}
+
+/** Single 3D Monopoly tile along the Yogyakarta perimeter track. */
+function MonopolyTileMesh({
+  tile,
+  discovered,
+  owned,
+}: {
+  tile: BoardTile;
+  discovered: boolean;
+  owned: boolean;
+}) {
+  const tex = useMonopolyTileTexture(tile);
+  const [x, z] = tile.position;
+
+  // Rotate each tile so its colored top band faces inward toward Tugu Jogja
+  const rotY =
+    tile.side === "south"
+      ? 0
+      : tile.side === "west"
+        ? -Math.PI / 2
+        : tile.side === "north"
+          ? Math.PI
+          : Math.PI / 2;
 
   return (
-    <group>
-      {/* Studded Roblox plastic grass baseplate */}
-      <mesh position={[0, 0, 0]} receiveShadow>
-        <cylinderGeometry args={[ISLAND_R, ISLAND_R - 0.35, 0.6, 28]} />
+    <group position={[x, 0.308, z]} rotation={[0, rotY, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[TILE_SIZE, TILE_SIZE]} />
         <meshStandardMaterial
-          color={grassMap ? "#ffffff" : "#4eb34a"}
-          map={grassMap ?? undefined}
-          roughness={0.62}
-          metalness={0.04}
+          map={tex ?? undefined}
+          color={tex ? "#ffffff" : "#f4ecdc"}
+          roughness={0.72}
         />
       </mesh>
-      {/* Blocky soil and cliff underside */}
-      <mesh position={[0, -1.1, 0]}>
-        <cylinderGeometry args={[ISLAND_R - 0.35, ISLAND_R - 1.5, 1.6, 28]} />
-        <meshStandardMaterial color="#8c6242" flatShading roughness={0.9} />
-      </mesh>
-      <mesh position={[0, -5.4, 0]} rotation={[Math.PI, 0.3, 0]}>
-        <coneGeometry args={[ISLAND_R - 1.5, 7, 12, 3]} />
-        <meshStandardMaterial color="#6e4b34" flatShading roughness={0.95} />
-      </mesh>
-      {/* Clean bright stone obby walkway ring linking the landmarks */}
-      <mesh position={[0, 0.305, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <ringGeometry args={[6.75, 8.05, 64]} />
-        <meshStandardMaterial color="#e5e8ec" roughness={0.7} />
-      </mesh>
-      {/* Classic Roblox SpawnLocation pad in the center */}
-      <mesh position={[0, 0.35, 0]} receiveShadow castShadow>
-        <boxGeometry args={[3.1, 0.12, 3.1]} />
-        <meshStandardMaterial color="#9aa1a8" roughness={0.55} />
-      </mesh>
-      {spawnMap && (
-        <mesh position={[0, 0.415, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[2.9, 2.9]} />
-          <meshStandardMaterial map={spawnMap} roughness={0.5} />
+
+      {/* Subtle golden/emerald highlight frame on discovered properties */}
+      {tile.kind === "property" && discovered && (
+        <mesh position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[TILE_SIZE * 0.44, TILE_SIZE * 0.48, 4]} />
+          <meshBasicMaterial color={owned ? "#ffd166" : tile.color} transparent opacity={0.7} />
         </mesh>
       )}
-      {/* Spokes from SpawnLocation to walkway ring */}
-      {LANDMARKS.map((l) => {
-        const angle = Math.atan2(l.position[0], l.position[1]);
+
+      {/* Classic 3D Monopoly House + Gold Roof placed on the tile once its mini-game is mastered! */}
+      {tile.kind === "property" && owned && (
+        <group position={[1.55, 0.32, -1.55]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.72, 0.56, 0.64]} />
+            <meshStandardMaterial color="#00b06f" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.46, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+            <coneGeometry args={[0.62, 0.42, 4]} />
+            <meshStandardMaterial color="#ffd166" metalness={0.35} roughness={0.4} />
+          </mesh>
+        </group>
+      )}
+    </group>
+  );
+}
+
+/**
+ * Twisted, ridged cone used for the "kerucut ulir" (spiral cone) crown of Tugu Pal Putih.
+ * Built from a cylinder whose radius is modulated by `ridges` flutes and twisted along its height.
+ */
+function makeSpiralConeGeometry(radius: number, height: number, ridges: number, turns: number) {
+  const geo = new THREE.CylinderGeometry(0.004, radius, height, ridges * 8, 28, false);
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const t = (v.y + height / 2) / height; // 0 at base -> 1 at tip
+    const r = Math.hypot(v.x, v.z);
+    if (r < 1e-5) continue;
+    const theta = Math.atan2(v.z, v.x);
+    const flute = 1 - 0.3 * (0.5 - 0.5 * Math.cos(ridges * theta));
+    const twisted = theta + turns * Math.PI * 2 * t;
+    pos.setXYZ(i, Math.cos(twisted) * r * flute, v.y, Math.sin(twisted) * r * flute);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Tugu Jogja (Tugu Pal Putih / De Witte Paal) in the center roundabout (0, 0), modelled on the
+ * 1889 monument: a stepped square base, a square body bearing an inscription (prasasti) on each
+ * of its four sides, a tall truncated pyramid with golden Javanese ornaments on every face, and a
+ * golden spiral-cone crown ("kerucut ulir").
+ */
+function TuguJogja({ preview }: { preview: boolean }) {
+  const spiralGeo = useMemo(() => makeSpiralConeGeometry(0.2, 0.95, 6, 1.6), []);
+  useEffect(() => () => spiralGeo.dispose(), [spiralGeo]);
+
+  const shadow = !preview;
+  const white = "#fbf9f4";
+  const stone = "#efe9dc";
+  const gold = "#d9a93c";
+  const faces = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+
+  // Truncated pyramid (shaft) dimensions, used to tilt the face ornaments onto the sloped sides.
+  const pyrBottom = 0.92; // full width at base
+  const pyrTop = 0.38; // full width at top
+  const pyrH = 2.3;
+  const pyrY0 = 2.32; // base of the pyramid
+  const slope = Math.atan((pyrBottom - pyrTop) / 2 / pyrH);
+  const halfAt = (y: number) => (pyrBottom - (pyrBottom - pyrTop) * ((y - pyrY0) / pyrH)) / 2;
+
+  return (
+    <group position={[0, 0.3, 0]}>
+      {/* Circular asphalt roundabout road around Tugu Jogja */}
+      <mesh position={[0, 0.006, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <ringGeometry args={[2.0, 3.65, 48]} />
+        <meshStandardMaterial color="#474d57" roughness={0.86} />
+      </mesh>
+      {/* Crisp white roundabout road lane ring */}
+      <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[2.76, 2.86, 48]} />
+        <meshStandardMaterial color="#e8eaee" roughness={0.7} />
+      </mesh>
+
+      {/* Raised circular stone curb + manicured green planter garden */}
+      <mesh position={[0, 0.12, 0]} receiveShadow castShadow={!preview}>
+        <cylinderGeometry args={[2.02, 2.1, 0.24, 32]} />
+        <meshStandardMaterial color="#e8dec9" roughness={0.78} />
+      </mesh>
+      <mesh position={[0, 0.25, 0]} receiveShadow>
+        <cylinderGeometry args={[1.82, 1.82, 0.06, 32]} />
+        <meshStandardMaterial color="#4da84c" roughness={0.8} />
+      </mesh>
+
+      {/* Decorative golden-topped Javanese perimeter bollards */}
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const a = (i / 8) * Math.PI * 2;
         return (
-          <mesh key={l.id} position={[Math.sin(angle) * 4.5, 0.302, Math.cos(angle) * 4.5]} rotation={[-Math.PI / 2, 0, angle]} receiveShadow>
-            <planeGeometry args={[1.05, 4.4]} />
-            <meshStandardMaterial color="#e5e8ec" roughness={0.7} />
+          <group key={i} position={[Math.cos(a) * 1.86, 0.34, Math.sin(a) * 1.86]}>
+            <mesh>
+              <cylinderGeometry args={[0.07, 0.08, 0.26, 8]} />
+              <meshStandardMaterial color="#2a2d34" roughness={0.6} />
+            </mesh>
+            <mesh position={[0, 0.16, 0]}>
+              <sphereGeometry args={[0.075, 8, 8]} />
+              <meshStandardMaterial color="#e8c35a" metalness={0.5} roughness={0.35} />
+            </mesh>
+          </group>
+        );
+      })}
+
+      {/* 1. Kotak berundak: three-step square base */}
+      {[
+        [1.9, 0.14, 0.35],
+        [1.66, 0.14, 0.49],
+        [1.44, 0.14, 0.63],
+      ].map(([w, h, y], i) => (
+        <mesh key={i} position={[0, y, 0]} castShadow={shadow} receiveShadow>
+          <boxGeometry args={[w, h, w]} />
+          <meshStandardMaterial color={i === 0 ? "#e2dccd" : stone} roughness={0.75} />
+        </mesh>
+      ))}
+
+      {/* 2. Square body with corner pilasters, plinth and moulded cornice */}
+      <mesh position={[0, 0.78, 0]} castShadow={shadow} receiveShadow>
+        <boxGeometry args={[1.28, 0.16, 1.28]} />
+        <meshStandardMaterial color={stone} roughness={0.68} />
+      </mesh>
+      <mesh position={[0, 1.48, 0]} castShadow={shadow} receiveShadow>
+        <boxGeometry args={[1.12, 1.24, 1.12]} />
+        <meshStandardMaterial color={white} roughness={0.6} />
+      </mesh>
+      {[
+        [1, 1],
+        [1, -1],
+        [-1, 1],
+        [-1, -1],
+      ].map(([sx, sz], i) => (
+        <mesh key={i} position={[sx * 0.54, 1.48, sz * 0.54]} castShadow={shadow}>
+          <boxGeometry args={[0.16, 1.24, 0.16]} />
+          <meshStandardMaterial color={stone} roughness={0.62} />
+        </mesh>
+      ))}
+      <mesh position={[0, 2.13, 0]} castShadow={shadow}>
+        <boxGeometry args={[1.3, 0.08, 1.3]} />
+        <meshStandardMaterial color={stone} roughness={0.62} />
+      </mesh>
+      <mesh position={[0, 2.21, 0]}>
+        <boxGeometry args={[1.22, 0.06, 1.22]} />
+        <meshStandardMaterial color={gold} metalness={0.5} roughness={0.38} />
+      </mesh>
+      <mesh position={[0, 2.28, 0]} castShadow={shadow}>
+        <boxGeometry args={[1.08, 0.08, 1.08]} />
+        <meshStandardMaterial color={white} roughness={0.6} />
+      </mesh>
+
+      {/* Prasasti: framed inscription tablet on each of the four sides */}
+      {faces.map((ry, i) => (
+        <group key={i} rotation={[0, ry, 0]}>
+          <mesh position={[0, 1.5, 0.565]}>
+            <boxGeometry args={[0.66, 0.84, 0.02]} />
+            <meshStandardMaterial color={gold} metalness={0.45} roughness={0.4} />
+          </mesh>
+          <mesh position={[0, 1.5, 0.578]}>
+            <boxGeometry args={[0.56, 0.74, 0.02]} />
+            <meshStandardMaterial color="#2f3a33" roughness={0.55} />
+          </mesh>
+          {/* Hint of engraved Javanese script lines */}
+          {[0.22, 0.1, -0.02, -0.14, -0.26].map((dy, k) => (
+            <mesh key={k} position={[0, 1.5 + dy, 0.59]}>
+              <boxGeometry args={[k % 2 ? 0.36 : 0.42, 0.025, 0.005]} />
+              <meshStandardMaterial color="#e9c66a" metalness={0.4} roughness={0.45} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* 3. Piramid tumpul: tall truncated square pyramid */}
+      <mesh position={[0, pyrY0 + pyrH / 2, 0]} rotation={[0, Math.PI / 4, 0]} castShadow={shadow}>
+        <cylinderGeometry args={[(pyrTop / 2) * Math.SQRT2, (pyrBottom / 2) * Math.SQRT2, pyrH, 4, 1]} />
+        <meshStandardMaterial color={white} roughness={0.55} flatShading />
+      </mesh>
+      {/* Horizontal moulding bands wrapping the pyramid */}
+      {[pyrY0 + 0.06, pyrY0 + 0.95, pyrY0 + 1.75].map((y, i) => {
+        const w = halfAt(y) * 2 + 0.06;
+        return (
+          <mesh key={i} position={[0, y, 0]}>
+            <boxGeometry args={[w, 0.05, w]} />
+            <meshStandardMaterial color={i === 0 ? stone : gold} metalness={i === 0 ? 0 : 0.5} roughness={0.4} />
           </mesh>
         );
       })}
+      {/* Golden ornaments on each face: wajik (diamond), keris blade and leaf motifs */}
+      {faces.map((ry, i) => {
+        const yW = pyrY0 + 0.5;
+        const yK = pyrY0 + 1.35;
+        return (
+          <group key={i} rotation={[0, ry, 0]}>
+            <mesh position={[0, yW, halfAt(yW) + 0.012]} rotation={[-slope, 0, Math.PI / 4]}>
+              <boxGeometry args={[0.2, 0.2, 0.025]} />
+              <meshStandardMaterial color={gold} metalness={0.55} roughness={0.35} />
+            </mesh>
+            {[-1, 1].map((s) => (
+              <mesh key={s} position={[s * 0.19, yW, halfAt(yW) + 0.01]} rotation={[-slope, 0, s * 0.6]} scale={[0.05, 0.12, 0.012]}>
+                <sphereGeometry args={[1, 8, 6]} />
+                <meshStandardMaterial color={gold} metalness={0.5} roughness={0.38} />
+              </mesh>
+            ))}
+            <mesh position={[0, yK, halfAt(yK) + 0.01]} rotation={[-slope, 0, 0]} scale={[0.05, 0.3, 0.012]}>
+              <sphereGeometry args={[1, 8, 8]} />
+              <meshStandardMaterial color={gold} metalness={0.55} roughness={0.35} />
+            </mesh>
+          </group>
+        );
+      })}
+
+      {/* Neck collar between pyramid and crown */}
+      <mesh position={[0, pyrY0 + pyrH + 0.04, 0]} castShadow={shadow}>
+        <boxGeometry args={[pyrTop + 0.08, 0.08, pyrTop + 0.08]} />
+        <meshStandardMaterial color={stone} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, pyrY0 + pyrH + 0.13, 0]}>
+        <cylinderGeometry args={[0.2, 0.24, 0.1, 16]} />
+        <meshStandardMaterial color={gold} metalness={0.6} roughness={0.3} />
+      </mesh>
+
+      {/* 4. Kerucut ulir: golden spiral-cone crown */}
+      <mesh geometry={spiralGeo} position={[0, pyrY0 + pyrH + 0.18 + 0.475, 0]} castShadow={shadow}>
+        <meshStandardMaterial color="#f0c24b" emissive="#c98f1c" emissiveIntensity={0.22} metalness={0.7} roughness={0.25} />
+      </mesh>
+
+      {/* Warm golden architectural uplight glowing on Tugu Jogja */}
+      <pointLight position={[0, 4.6, 0]} color="#ffe5a3" intensity={5} distance={9} decay={2} />
+    </group>
+  );
+}
+
+/** Stylized miniature Javanese Joglo & colonial shophouse cluster filling each inner city quadrant. */
+function JogjaCityQuadrant({
+  position,
+  variant,
+  preview,
+}: {
+  position: readonly [number, number];
+  variant: number;
+  preview: boolean;
+}) {
+  const [x, z] = position;
+  const wallColors = ["#f6ead6", "#f2dcc2", "#ece4d4", "#f5e3cc"];
+  const awningColors = ["#b83a2d", "#2f7d57", "#d97706", "#3b6ea5"];
+  const wall = wallColors[variant % wallColors.length];
+  const awning = awningColors[variant % awningColors.length];
+
+  return (
+    <group position={[x, 0.3, z]}>
+      {/* Lush green inner park lawn */}
+      <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[4.4, 4.4]} />
+        <meshStandardMaterial color="#58b354" roughness={0.82} />
+      </mesh>
+
+      {/* Traditional Javanese Joglo / Pendopo Pavilion */}
+      <group position={[-0.45, 0, -0.35]}>
+        <mesh position={[0, 0.14, 0]} castShadow={!preview} receiveShadow>
+          <boxGeometry args={[2.0, 0.28, 1.8]} />
+          <meshStandardMaterial color="#d8cbb5" roughness={0.85} />
+        </mesh>
+        {/* Warm teak wooden pillars */}
+        {[
+          [-0.72, -0.62],
+          [0.72, -0.62],
+          [-0.72, 0.62],
+          [0.72, 0.62],
+        ].map(([px, pz], idx) => (
+          <mesh key={idx} position={[px, 0.66, pz]} castShadow={!preview}>
+            <boxGeometry args={[0.14, 0.85, 0.14]} />
+            <meshStandardMaterial color="#6e4226" roughness={0.8} />
+          </mesh>
+        ))}
+        {/* Two-tier terracotta Joglo roof */}
+        <mesh position={[0, 1.25, 0]} rotation={[0, Math.PI / 4, 0]} castShadow={!preview}>
+          <coneGeometry args={[1.62, 0.56, 4]} />
+          <meshStandardMaterial color="#b94e32" roughness={0.76} />
+        </mesh>
+        <mesh position={[0, 1.66, 0]} rotation={[0, Math.PI / 4, 0]} castShadow={!preview}>
+          <coneGeometry args={[0.82, 0.52, 4]} />
+          <meshStandardMaterial color="#9e3d24" roughness={0.76} />
+        </mesh>
+      </group>
+
+      {/* Cozy Malioboro-style Colonial Shophouse beside the Joglo */}
+      <group position={[0.95, 0, 0.72]}>
+        <mesh position={[0, 0.62, 0]} castShadow={!preview} receiveShadow>
+          <boxGeometry args={[1.35, 1.24, 1.25]} />
+          <meshStandardMaterial color={wall} roughness={0.78} />
+        </mesh>
+        {/* Terracotta pitched roof */}
+        <mesh position={[0, 1.44, 0]} rotation={[0, Math.PI / 4, 0]} castShadow={!preview}>
+          <coneGeometry args={[1.08, 0.52, 4]} />
+          <meshStandardMaterial color="#c05538" roughness={0.78} />
+        </mesh>
+        {/* Colorful batik shop awning */}
+        <mesh position={[0, 0.68, 0.72]} rotation={[0.35, 0, 0]}>
+          <boxGeometry args={[1.1, 0.08, 0.36]} />
+          <meshStandardMaterial color={awning} roughness={0.7} />
+        </mesh>
+        {/* Warm lit window */}
+        <mesh position={[0, 0.9, 0.635]}>
+          <planeGeometry args={[0.52, 0.28]} />
+          <meshStandardMaterial color="#ffe9a8" emissive="#ffd166" emissiveIntensity={0.45} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/**
+ * Full 3D Square Yogyakarta Monopoly Tabletop Board with dark teak trim,
+ * 16 perimeter Monopoly tiles, 4 radial boulevards to Tugu Jogja, and 4 inner city blocks.
+ */
+function YogyakartaMonopolyBoard({
+  discovered,
+  mastered,
+  preview,
+}: {
+  discovered: ReadonlySet<LandmarkId>;
+  mastered?: ReadonlySet<LandmarkId>;
+  preview: boolean;
+}) {
+  return (
+    <group>
+      {/* Outer beveled Javanese teak wood Monopoly tabletop frame */}
+      <mesh position={[0, -0.08, 0]} receiveShadow>
+        <boxGeometry args={[27.2, 0.72, 27.2]} />
+        <meshStandardMaterial color="#4a2e1d" roughness={0.76} />
+      </mesh>
+      {/* Subtle floating wood underside pedestal */}
+      <mesh position={[0, -0.95, 0]}>
+        <boxGeometry args={[24.6, 1.05, 24.6]} />
+        <meshStandardMaterial color="#342014" roughness={0.86} />
+      </mesh>
+
+      {/* Main warm cream Monopoly board deck */}
+      <mesh position={[0, 0.02, 0]} receiveShadow>
+        <boxGeometry args={[25.8, 0.56, 25.8]} />
+        <meshStandardMaterial color="#d8d1c2" roughness={0.78} />
+      </mesh>
+
+      {/* Inner city asphalt courtyard base & 4 radial avenues connecting to Tugu Jogja */}
+      <mesh position={[0, 0.304, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[14.4, 14.4]} />
+        <meshStandardMaterial color="#555c66" roughness={0.88} />
+      </mesh>
+
+      {/* Crisp white dashed centerlines along the 4 radial avenues */}
+      {[-5.6, -4.3, 4.3, 5.6].map((offset, idx) => (
+        <group key={idx}>
+          <mesh position={[0, 0.308, offset]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.14, 0.65]} />
+            <meshStandardMaterial color="#f1f5f9" roughness={0.65} />
+          </mesh>
+          <mesh position={[offset, 0.308, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.65, 0.14]} />
+            <meshStandardMaterial color="#f1f5f9" roughness={0.65} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* 4 Inner Jogja City Quadrants (Joglo pavilions + Malioboro shophouses + parks) */}
+      {CITY_QUADRANTS.map((pos, idx) => (
+        <JogjaCityQuadrant key={idx} position={pos} variant={idx} preview={preview} />
+      ))}
+
+      {/* Miniature Jogja landmarks on the outer rim behind each stop & corner tile */}
+      {BOARD_TILES.filter((t) => hasPlaceModel(t.id)).map((tile) => {
+        const [tx, tz] = tile.position;
+        const corner = Math.abs(tx) > 9 && Math.abs(tz) > 9;
+        const px = corner || Math.abs(tx) > 9 ? Math.sign(tx) * (corner ? RIM_CORNER : RIM_SIDE) : tx;
+        const pz = corner || Math.abs(tz) > 9 ? Math.sign(tz) * (corner ? RIM_CORNER : RIM_SIDE) : tz;
+        return (
+          <group key={tile.id} position={[px, 0.3, pz]} rotation={[0, Math.atan2(-px, -pz), 0]}>
+            <PlaceModel tileId={tile.id} />
+          </group>
+        );
+      })}
+
+      {/* 16 Printed Yogyakarta Monopoly Perimeter Tiles */}
+      {BOARD_TILES.map((tile) => (
+        <MonopolyTileMesh
+          key={tile.id}
+          tile={tile}
+          discovered={tile.landmarkId ? discovered.has(tile.landmarkId) : false}
+          owned={tile.landmarkId ? (mastered?.has(tile.landmarkId) ?? false) : false}
+        />
+      ))}
     </group>
   );
 }
@@ -1035,40 +1441,41 @@ function Clouds({ reducedMotion }: { reducedMotion: boolean }) {
 function LandmarkPedestal({
   landmark,
   found,
+  owned,
   reducedMotion,
 }: {
   landmark: Landmark;
   found: boolean;
+  owned: boolean;
   reducedMotion: boolean;
 }) {
-  const icon = useRef<THREE.Group>(null);
   const ring = useRef<THREE.MeshBasicMaterial>(null);
   const beam = useRef<THREE.MeshBasicMaterial>(null);
   const [x, z] = landmark.position;
-  // Face the plaza.
-  const facing = Math.atan2(-x, -z);
+  // Place floating emblem & signboard slightly toward the inner curb so the Monopoly street stays 100% unobstructed!
+  const inwardScale = 0.78;
+  const displayX = x * inwardScale;
+  const displayZ = z * inwardScale;
+  // The miniature faces outward, toward the street tile the player walks on.
+  const outward = Math.atan2(x, z);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    if (icon.current && !reducedMotion) {
-      icon.current.position.y = 1.75 + Math.sin(t * 1.6 + x) * 0.12;
-      icon.current.rotation.y = facing + Math.sin(t * 0.7 + z) * 0.35;
-    }
     const pulse = reducedMotion ? 0.5 : 0.5 + Math.sin(t * 2.4 + x) * 0.5;
-    if (ring.current) ring.current.opacity = found ? 0.85 : 0.35 + pulse * 0.45;
-    if (beam.current) beam.current.opacity = found ? 0 : 0.1 + pulse * 0.08;
+    if (ring.current) ring.current.opacity = owned ? 0.9 : found ? 0.75 : 0.35 + pulse * 0.45;
+    if (beam.current) beam.current.opacity = found ? 0 : 0.09 + pulse * 0.08;
   });
 
   return (
-    <group position={[x, 0.3, z]}>
-      {/* Glow ring on the ground */}
-      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[1.55, 1.85, 48]} />
-        <meshBasicMaterial ref={ring} color={landmark.color} transparent toneMapped={false} />
+    <group>
+      {/* Subtle pulsing ring right on the walkable Monopoly property tile */}
+      <mesh position={[x, 0.32, z]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[1.55, 1.85, 32]} />
+        <meshBasicMaterial ref={ring} color={owned ? "#ffd166" : landmark.color} transparent toneMapped={false} />
       </mesh>
-      {/* Light beam calling you over until it's discovered */}
-      <mesh position={[0, 4, 0]}>
-        <cylinderGeometry args={[0.75, 0.95, 8, 20, 1, true]} />
+      {/* Guiding light beam until discovered */}
+      <mesh position={[x, 4.1, z]}>
+        <cylinderGeometry args={[0.7, 0.9, 7.6, 20, 1, true]} />
         <meshBasicMaterial
           ref={beam}
           color={landmark.color}
@@ -1079,22 +1486,31 @@ function LandmarkPedestal({
           toneMapped={false}
         />
       </mesh>
-      {/* Stone pedestal */}
-      <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.95, 1.1, 0.6, 6]} />
-        <meshStandardMaterial color="#efe3cf" flatShading roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 0.63, 0]}>
-        <cylinderGeometry args={[0.98, 0.98, 0.06, 6]} />
-        <meshStandardMaterial color={landmark.color} emissive={landmark.color} emissiveIntensity={found ? 0.9 : 0.35} flatShading />
-      </mesh>
-      <pointLight position={[0, 2.2, 0]} color={landmark.color} intensity={found ? 6 : 3} distance={6} decay={2} />
 
-      {/* Floating 3D Roblox-style Game Signboard above each totem so visitors immediately see each totem's game */}
-      <TotemGameSign landmark={landmark} reducedMotion={reducedMotion} />
+      {/* Inner-curb Property Landmark Marker + Floating Game Signboard */}
+      <group position={[displayX, 0.3, displayZ]}>
+        <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.68, 0.82, 0.5, 6]} />
+          <meshStandardMaterial color="#efe3cf" flatShading roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 0.52, 0]}>
+          <cylinderGeometry args={[0.72, 0.72, 0.06, 6]} />
+          <meshStandardMaterial
+            color={owned ? "#ffd166" : landmark.color}
+            emissive={owned ? "#ffd166" : landmark.color}
+            emissiveIntensity={found ? 0.85 : 0.35}
+            flatShading
+          />
+        </mesh>
+        <pointLight position={[0, 2.2, 0]} color={landmark.color} intensity={found ? 5 : 2.5} distance={6} decay={2} />
 
-      <group ref={icon} position={[0, 1.75, 0]} rotation={[0, facing, 0]}>
-        <LandmarkIcon id={landmark.id} color={landmark.color} reducedMotion={reducedMotion} />
+        {/* Floating 3D Game Signboard above each Monopoly property */}
+        <TotemGameSign landmark={landmark} reducedMotion={reducedMotion} />
+
+        {/* Miniature of the real Jogja place standing on the pedestal */}
+        <group position={[0, 0.55, 0]} rotation={[0, outward, 0]}>
+          <GameSpotModel id={landmark.id} />
+        </group>
       </group>
     </group>
   );
@@ -1104,11 +1520,11 @@ const TOTEM_SIGN_META: Record<
   LandmarkId,
   { badge: string; gameName: string; playable: boolean; iconGlyph: string }
 > = {
-  tech: { badge: "PLAY NOW", gameName: "TECH MATCH", playable: true, iconGlyph: "♠" },
-  design: { badge: "PLAY NOW", gameName: "COLOR MEMORY", playable: true, iconGlyph: "◈" },
-  projects: { badge: "PLAY NOW", gameName: "GUESS BUILD", playable: true, iconGlyph: "▣" },
-  awards: { badge: "PLAY NOW", gameName: "TROPHY CLIMB", playable: true, iconGlyph: "★" },
-  contact: { badge: "PLAY NOW", gameName: "MAIL TOSS", playable: true, iconGlyph: "✉" },
+  tech: { badge: "MAIN YUK!", gameName: "CARI PASANGAN", playable: true, iconGlyph: "♠" },
+  design: { badge: "MAIN YUK!", gameName: "WARNA BATIK", playable: true, iconGlyph: "◈" },
+  projects: { badge: "MAIN YUK!", gameName: "TEBAK KARYA", playable: true, iconGlyph: "▣" },
+  awards: { badge: "MAIN YUK!", gameName: "PANJAT PINANG", playable: true, iconGlyph: "★" },
+  contact: { badge: "MAIN YUK!", gameName: "KIRIM SURAT", playable: true, iconGlyph: "✉" },
 };
 
 /**
@@ -1217,144 +1633,3 @@ function TotemGameSign({
   );
 }
 
-function LandmarkIcon({ id, color, reducedMotion }: { id: LandmarkId; color: string; reducedMotion: boolean }) {
-  switch (id) {
-    case "projects":
-      return <EaselIcon />;
-    case "tech":
-      return <TechIcon reducedMotion={reducedMotion} />;
-    case "design":
-      return <PaletteIcon />;
-    case "awards":
-      return <TrophyIcon />;
-    case "contact":
-      return <MailboxIcon color={color} />;
-  }
-}
-
-/** A tiny framed painting of the newest project. */
-function EaselIcon() {
-  const tex = useTexture(projects[0].image.src);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return (
-    <group>
-      <mesh castShadow>
-        <boxGeometry args={[1.5, 1, 0.08]} />
-        <meshStandardMaterial color="#2a1f18" />
-      </mesh>
-      <mesh position={[0, 0, 0.045]}>
-        <planeGeometry args={[1.36, 0.86]} />
-        <meshStandardMaterial color="#efe3cf" />
-      </mesh>
-      <mesh position={[0, 0, 0.05]}>
-        <planeGeometry args={[1.22, 0.74]} />
-        <meshBasicMaterial map={tex} toneMapped={false} />
-      </mesh>
-    </group>
-  );
-}
-
-function TechIcon({ reducedMotion }: { reducedMotion: boolean }) {
-  const spin = useRef<THREE.Group>(null);
-  useFrame((_, dt) => {
-    if (spin.current && !reducedMotion) spin.current.rotation.y += dt * 1.2;
-  });
-  const colors = ["#6fb7d8", "#f2a65a", "#8ccf8a", "#e47a8c"];
-  return (
-    <group>
-      <mesh castShadow>
-        <octahedronGeometry args={[0.38, 0]} />
-        <meshStandardMaterial color="#f5efe6" flatShading emissive="#6fb7d8" emissiveIntensity={0.25} />
-      </mesh>
-      <group ref={spin}>
-        {colors.map((c, i) => {
-          const a = (i / colors.length) * Math.PI * 2;
-          return (
-            <mesh key={c} position={[Math.sin(a) * 0.75, Math.sin(a * 2) * 0.15, Math.cos(a) * 0.75]} rotation={[a, a, 0]} castShadow>
-              <boxGeometry args={[0.24, 0.24, 0.24]} />
-              <meshStandardMaterial color={c} flatShading />
-            </mesh>
-          );
-        })}
-      </group>
-    </group>
-  );
-}
-
-function PaletteIcon() {
-  const dabs = ["#e47a8c", "#f2a65a", "#6fb7d8", "#8ccf8a", "#e8c35a"];
-  return (
-    <group rotation={[Math.PI / 2.6, 0, 0]}>
-      <mesh castShadow>
-        <cylinderGeometry args={[0.62, 0.62, 0.07, 20]} />
-        <meshStandardMaterial color="#d9a774" flatShading />
-      </mesh>
-      {dabs.map((c, i) => {
-        const a = (i / dabs.length) * Math.PI * 1.5 - 0.4;
-        return (
-          <mesh key={c} position={[Math.sin(a) * 0.4, 0.06, Math.cos(a) * 0.4]} scale={[1, 0.45, 1]}>
-            <sphereGeometry args={[0.1, 10, 8]} />
-            <meshStandardMaterial color={c} roughness={0.4} />
-          </mesh>
-        );
-      })}
-      <mesh position={[0.15, 0.12, -0.1]} rotation={[0, 0, Math.PI / 2.4]}>
-        <cylinderGeometry args={[0.03, 0.03, 0.9, 8]} />
-        <meshStandardMaterial color="#3b2f57" />
-      </mesh>
-    </group>
-  );
-}
-
-function TrophyIcon() {
-  const gold = <meshStandardMaterial color="#e8c35a" metalness={0.75} roughness={0.28} />;
-  return (
-    <group position={[0, -0.15, 0]}>
-      <mesh position={[0, 0.35, 0]} castShadow>
-        <cylinderGeometry args={[0.38, 0.16, 0.55, 16]} />
-        {gold}
-      </mesh>
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * 0.38, 0.38, 0]} rotation={[0, 0, s * Math.PI / 2]}>
-          <torusGeometry args={[0.13, 0.035, 8, 16, Math.PI]} />
-          {gold}
-        </mesh>
-      ))}
-      <mesh position={[0, 0, 0]}>
-        <cylinderGeometry args={[0.05, 0.05, 0.25, 8]} />
-        {gold}
-      </mesh>
-      <mesh position={[0, -0.14, 0]} castShadow>
-        <boxGeometry args={[0.42, 0.1, 0.3]} />
-        <meshStandardMaterial color="#4a3428" />
-      </mesh>
-    </group>
-  );
-}
-
-function MailboxIcon({ color }: { color: string }) {
-  return (
-    <group position={[0, -0.1, 0]}>
-      <mesh castShadow>
-        <boxGeometry args={[0.8, 0.5, 0.5]} />
-        <meshStandardMaterial color="#e86f5c" flatShading />
-      </mesh>
-      <mesh position={[0, 0.25, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.25, 0.25, 0.8, 12, 1, false, 0, Math.PI]} />
-        <meshStandardMaterial color="#e86f5c" flatShading side={THREE.DoubleSide} />
-      </mesh>
-      <mesh position={[0.43, 0.25, 0.12]}>
-        <boxGeometry args={[0.04, 0.5, 0.04]} />
-        <meshStandardMaterial color="#4a3428" />
-      </mesh>
-      <mesh position={[0.43, 0.43, 0.22]}>
-        <boxGeometry args={[0.04, 0.16, 0.2]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.5} />
-      </mesh>
-      <mesh position={[0, 0.05, 0.255]}>
-        <planeGeometry args={[0.4, 0.06]} />
-        <meshBasicMaterial color="#3a1f18" />
-      </mesh>
-    </group>
-  );
-}

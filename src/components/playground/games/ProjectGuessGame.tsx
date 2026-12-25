@@ -112,7 +112,7 @@ export default function ProjectGuessGame({ onWin, reducedMotion }: TotemGameProp
           }`}
         >
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00d687]">
-            {passed ? "Gallery Easel Mastered! ★" : "Nice Try!"}
+            {passed ? "Malioboro Mastered! ★" : "Nice Try!"}
           </p>
           <p className="mt-2 font-display text-4xl font-semibold text-white">
             {score} <span className="text-white/45">/ {rounds.length}</span>

@@ -322,7 +322,7 @@ export default function TrophyClimbGame({ onWin, reducedMotion }: TotemGameProps
             )}
             <div>
               <p className="text-sm font-bold text-white">
-                {status === "won" ? "Trophy Stand Mastered! ★" : `Fell on Floor ${floorsClimbed + 1}!`}
+                {status === "won" ? "Keraton Mastered! ★" : `Fell on Floor ${floorsClimbed + 1}!`}
               </p>
               <p className="text-xs text-white/75">
                 {status === "won"
