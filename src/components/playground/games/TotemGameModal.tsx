@@ -7,11 +7,12 @@ import type { LandmarkId } from "../landmarks";
 import ColorWheelGame from "./ColorWheelGame";
 import ProjectGuessGame from "./ProjectGuessGame";
 import TechMatchGame from "./TechMatchGame";
+import TrophyClimbGame from "./TrophyClimbGame";
 import type { TotemGameDefinition } from "./types";
 
 /**
  * Central registry of playable mini-games mapped by LandmarkId.
- * Add new totem games here (awards, contact) without changing Playground's core logic.
+ * Add new totem games here (contact) without changing Playground's core logic.
  */
 export const TOTEM_GAMES: Partial<Record<LandmarkId, TotemGameDefinition>> = {
   projects: {
@@ -34,6 +35,13 @@ export const TOTEM_GAMES: Partial<Record<LandmarkId, TotemGameDefinition>> = {
     subtitle: "Memorize each shade during the countdown, then recreate it on the wheel.",
     accentColor: "#e47a8c",
     Component: ColorWheelGame,
+  },
+  awards: {
+    landmarkId: "awards",
+    title: "Trophy Climb",
+    subtitle: "Time your taps to stack 8 obby blocks up to the Golden Trophy.",
+    accentColor: "#e8c35a",
+    Component: TrophyClimbGame,
   },
 };
 
