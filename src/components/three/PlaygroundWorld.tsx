@@ -1106,7 +1106,7 @@ const TOTEM_SIGN_META: Record<
 > = {
   tech: { badge: "PLAY NOW", gameName: "TECH MATCH", playable: true, iconGlyph: "♠" },
   design: { badge: "COMING SOON", gameName: "COLOR EYE", playable: false, iconGlyph: "◈" },
-  projects: { badge: "COMING SOON", gameName: "GUESS BUILD", playable: false, iconGlyph: "▣" },
+  projects: { badge: "PLAY NOW", gameName: "GUESS BUILD", playable: true, iconGlyph: "▣" },
   awards: { badge: "COMING SOON", gameName: "TROPHY CLIMB", playable: false, iconGlyph: "★" },
   contact: { badge: "COMING SOON", gameName: "MAIL TOSS", playable: false, iconGlyph: "✉" },
 };

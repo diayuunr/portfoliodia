@@ -4,14 +4,22 @@ import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Gamepad2, X } from "lucide-react";
 import type { LandmarkId } from "../landmarks";
+import ProjectGuessGame from "./ProjectGuessGame";
 import TechMatchGame from "./TechMatchGame";
 import type { TotemGameDefinition } from "./types";
 
 /**
  * Central registry of playable mini-games mapped by LandmarkId.
- * Add new totem games here (design, projects, awards, contact) without changing Playground's core logic.
+ * Add new totem games here (design, awards, contact) without changing Playground's core logic.
  */
 export const TOTEM_GAMES: Partial<Record<LandmarkId, TotemGameDefinition>> = {
+  projects: {
+    landmarkId: "projects",
+    title: "Guess the Build",
+    subtitle: "Identify 5 of Diayu's real projects from zoomed-in artwork & clues.",
+    accentColor: "#f2a65a",
+    Component: ProjectGuessGame,
+  },
   tech: {
     landmarkId: "tech",
     title: "Tech Stack Match",
